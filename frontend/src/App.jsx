@@ -5,8 +5,15 @@ import ProtectedRoute from './components/ProtectedRoute'
 import Login from './pages/Login'
 import Register from './pages/Register'
 import ProfileDashboard from './pages/ProfileDashboard'
-import AdminDashboard from './pages/AdminDashboard'
-import AdminUsers from './pages/AdminUsers'
+import Profile from './pages/Profile'
+import ForgotPassword from './pages/ForgotPassword'
+import ResetPassword from './pages/ResetPassword'
+import MyListings from './pages/MyListings'
+import FarmerOrders from './pages/FarmerOrders'
+import Sales from './pages/Sales'
+import Browse from './pages/Browse'
+import Cart from './pages/Cart'
+import MyOrders from './pages/MyOrders'
 
 function Home() {
   const { user, loading } = useAuth()
@@ -20,6 +27,8 @@ export default function App() {
       <Route path="/" element={<Home />} />
       <Route path="/login" element={<Login />} />
       <Route path="/register" element={<Register />} />
+      <Route path="/forgot-password" element={<ForgotPassword />} />
+      <Route path="/reset-password" element={<ResetPassword />} />
 
       {/* Authenticated area: every child route is role-restricted. */}
       <Route
@@ -46,18 +55,58 @@ export default function App() {
           }
         />
         <Route
-          path="/admin"
+          path="/farmer/listings"
           element={
-            <ProtectedRoute roles={['ADMIN']}>
-              <AdminDashboard />
+            <ProtectedRoute roles={['FARMER']}>
+              <MyListings />
             </ProtectedRoute>
           }
         />
         <Route
-          path="/admin/users"
+          path="/farmer/orders"
           element={
-            <ProtectedRoute roles={['ADMIN']}>
-              <AdminUsers />
+            <ProtectedRoute roles={['FARMER']}>
+              <FarmerOrders />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/farmer/sales"
+          element={
+            <ProtectedRoute roles={['FARMER']}>
+              <Sales />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/buyer/browse"
+          element={
+            <ProtectedRoute roles={['BUYER']}>
+              <Browse />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/buyer/cart"
+          element={
+            <ProtectedRoute roles={['BUYER']}>
+              <Cart />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/buyer/orders"
+          element={
+            <ProtectedRoute roles={['BUYER']}>
+              <MyOrders />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/profile"
+          element={
+            <ProtectedRoute roles={['FARMER', 'BUYER']}>
+              <Profile />
             </ProtectedRoute>
           }
         />
