@@ -158,3 +158,16 @@ ul.plain { margin: 0; padding-left: 1.1rem; color: var(--muted); }
 table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 600; font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; }
+
+/* Marketplace */
+.filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
+.product h2 { margin: .4rem 0 .2rem; }
+.product .price { font-size: 1.25rem; font-weight: 700; color: var(--green-700); }
+.product .price small { font-weight: 400; color: var(--muted); }
+.badge-cat { background: var(--green-100); color: var(--green-900); }
+.badge-out { background: var(--danger-bg); color: var(--danger); }
+.status-placed { background: #fff3cf; color: #7a5b00; }
+.status-confirmed { background: #dcecff; color: #1d4f91; }
+.status-ready { background: #e8dcff; color: #52308f; }
+.status-completed { background: var(--ok-bg); color: var(--green-900); }
+.status-cancelled { background: var(--danger-bg); color: var(--danger); }

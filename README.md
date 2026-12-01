@@ -4,6 +4,7 @@ Direct farm-to-buyer marketplace (IT342 project). The repository currently conta
 
 - **Project Development Increment 1**: User Accounts and Authentication
 - **Project Development Increment 2**: User Profile Management, Reset Password, Change Password
+- **Project Development Increment 3**: Core marketplace (produce listings, browse/search/filter, cart and checkout, order tracking, farmer sales)
 
 Roles follow the approved SRS: **Farmer** and **Buyer**.
 
@@ -46,6 +47,16 @@ Roles follow the approved SRS: **Farmer** and **Buyer**.
    and must differ from the current one. The old hash is overwritten, so the previous password can no
    longer be used to log in.
 
+### Increment 3: Core marketplace
+
+7. **Produce listings (Farmer)** (`/farmer/listings`): add, edit and remove own listings (name, category, description, price, unit, stock). Removal is a soft delete so past orders keep their history. A farmer can only change listings that belong to them.
+8. **Browse, search and filter (Buyer)** (`/buyer/browse`): keyword, category, price range and farm location filters. Only active, in-stock produce is shown.
+9. **Cart and checkout (Buyer)** (`/buyer/cart`): the cart is kept in the browser per buyer; at checkout only product ids and quantities are sent. The server reads the prices from the database, deducts stock with one atomic UPDATE (no overselling), and creates **one order per farm** in a single transaction (all or nothing).
+10. **Order tracking**: buyers see their orders at `/buyer/orders` and may cancel while the order is Placed. Farmers process orders at `/farmer/orders`: Placed → Confirmed → Ready → Completed, or Cancelled before Ready. Cancelling returns the stock. Invalid transitions are rejected by the server.
+11. **Farmer sales** (`/farmer/sales`): revenue from completed orders, order counts, active listings and top products.
+
+Not part of this increment: payment gateway, SMS notices, map view and product photos (see the completion report).
+
 ## Prerequisites
 
 - JDK 17 or newer
@@ -63,7 +74,7 @@ Local PostgreSQL:
 CREATE DATABASE farmlink;
 ```
 
-Tables (`users`, `password_reset_tokens`) are created and updated automatically on start
+Tables (`users`, `password_reset_tokens`, `products`, `orders`, `order_items`) are created and updated automatically on start
 (`spring.jpa.hibernate.ddl-auto=update`).
 
 Supabase: use the **Session pooler** connection details for `DB_URL` / `DB_USERNAME` / `DB_PASSWORD`, run
@@ -73,6 +84,9 @@ Supabase's public API:
 ```sql
 ALTER TABLE users ENABLE ROW LEVEL SECURITY;
 ALTER TABLE password_reset_tokens ENABLE ROW LEVEL SECURITY;
+ALTER TABLE products ENABLE ROW LEVEL SECURITY;
+ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
+ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
 ```
 
 ### 2. Backend (http://localhost:8080)
@@ -137,6 +151,13 @@ configuration. Open http://localhost:5173.
 7. Open the same reset link again: it is reported as invalid or expired (single use). A link older than
    15 minutes is rejected as well.
 
+**Increment 3**
+
+8. As a Farmer open **My Listings**, add a product (try an empty form for validation errors), edit it, and see the stock.
+9. Register a second account as a Buyer, open **Browse Produce**, search and filter, add items to the cart and place the order.
+10. As the Farmer open **Orders** and confirm, mark ready and complete it. As the Buyer open **My Orders** to see the new status.
+11. As the Farmer open **Sales** to see the revenue. Place another order for more than the stock to see the "Not enough stock" error.
+
 ## API
 
 | Method | Path                                  | Access        | Description                                  |
@@ -152,6 +173,15 @@ configuration. Open http://localhost:5173.
 | GET    | `/api/profile`                        | FARMER, BUYER | Own profile                                  |
 | PUT    | `/api/profile`                        | FARMER, BUYER | Update own profile                           |
 | POST   | `/api/profile/password`               | FARMER, BUYER | Change own password (current password required) |
+| GET/POST | `/api/farmer/products`              | FARMER        | List own listings / create a listing         |
+| PUT/DELETE | `/api/farmer/products/{id}`       | FARMER        | Update / remove own listing                  |
+| GET    | `/api/farmer/orders`                  | FARMER        | Orders for the farmer's produce              |
+| POST   | `/api/farmer/orders/{id}/status`      | FARMER        | Move an order to its next status or cancel   |
+| GET    | `/api/farmer/sales`                   | FARMER        | Sales summary                                |
+| GET    | `/api/buyer/products`                 | BUYER         | Browse; optional `q`, `category`, `minPrice`, `maxPrice`, `location` |
+| POST   | `/api/buyer/orders`                   | BUYER         | Checkout (one order per farm)                |
+| GET    | `/api/buyer/orders`                   | BUYER         | Own orders                                   |
+| POST   | `/api/buyer/orders/{id}/cancel`       | BUYER         | Cancel while still Placed                    |
 | GET    | `/api/farmer/dashboard`               | FARMER        | Farmer dashboard data                        |
 | GET    | `/api/buyer/dashboard`                | BUYER         | Buyer dashboard data                         |
 
@@ -169,5 +199,5 @@ docs/      Increment completion reports
 - Reset tokens are random (SecureRandom, 256 bits), stored only as SHA-256 hashes, expire, and are single use.
 - Profile and password endpoints identify the user from the session, never from a request parameter.
 - All state-changing requests require a CSRF token.
-- Menu items for later modules (listings, search, cart, orders, sales) are shown disabled and are
-  implemented in later increments.
+- Prices and stock are always read on the server at checkout; the client only sends product ids and quantities.
+- Farmers can only change their own listings and orders; buyers can only see and cancel their own orders (ids are always combined with the session user in the query).

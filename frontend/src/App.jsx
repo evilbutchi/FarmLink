@@ -8,6 +8,12 @@ import ProfileDashboard from './pages/ProfileDashboard'
 import Profile from './pages/Profile'
 import ForgotPassword from './pages/ForgotPassword'
 import ResetPassword from './pages/ResetPassword'
+import MyListings from './pages/MyListings'
+import FarmerOrders from './pages/FarmerOrders'
+import Sales from './pages/Sales'
+import Browse from './pages/Browse'
+import Cart from './pages/Cart'
+import MyOrders from './pages/MyOrders'
 
 function Home() {
   const { user, loading } = useAuth()
@@ -45,6 +51,54 @@ export default function App() {
           element={
             <ProtectedRoute roles={['BUYER']}>
               <ProfileDashboard role="BUYER" />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/farmer/listings"
+          element={
+            <ProtectedRoute roles={['FARMER']}>
+              <MyListings />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/farmer/orders"
+          element={
+            <ProtectedRoute roles={['FARMER']}>
+              <FarmerOrders />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/farmer/sales"
+          element={
+            <ProtectedRoute roles={['FARMER']}>
+              <Sales />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/buyer/browse"
+          element={
+            <ProtectedRoute roles={['BUYER']}>
+              <Browse />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/buyer/cart"
+          element={
+            <ProtectedRoute roles={['BUYER']}>
+              <Cart />
+            </ProtectedRoute>
+          }
+        />
+        <Route
+          path="/buyer/orders"
+          element={
+            <ProtectedRoute roles={['BUYER']}>
+              <MyOrders />
             </ProtectedRoute>
           }
         />

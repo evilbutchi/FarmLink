@@ -5,8 +5,8 @@ import { api } from '../api'
 const BUYER_TYPE = { HOUSEHOLD: 'Household', RESTAURANT: 'Small restaurant', STORE: 'Store' }
 
 const UPCOMING = {
-  FARMER: ['Produce listing management', 'Order tracking', 'Sales dashboard'],
-  BUYER: ['Search and filter produce', 'Cart and checkout', 'Order tracking'],
+  FARMER: [['/farmer/listings', 'Manage my listings'], ['/farmer/orders', 'Process orders'], ['/farmer/sales', 'View sales']],
+  BUYER: [['/buyer/browse', 'Browse and search produce'], ['/buyer/cart', 'Open my cart'], ['/buyer/orders', 'Track my orders']],
 }
 
 /** Shared dashboard for FARMER and BUYER. Data comes from the role-protected backend endpoint. */
@@ -65,10 +65,12 @@ export default function ProfileDashboard({ role }) {
         </section>
 
         <section className="card">
-          <h2>Coming in later increments</h2>
+          <h2>Quick links</h2>
           <ul className="plain">
-            {UPCOMING[role].map((m) => (
-              <li key={m}>{m}</li>
+            {UPCOMING[role].map(([to, label]) => (
+              <li key={to}>
+                <Link to={to}>{label}</Link>
+              </li>
             ))}
           </ul>
         </section>
