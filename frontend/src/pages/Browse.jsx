@@ -34,8 +34,8 @@ export default function Browse() {
     setFilters(EMPTY)
     search(EMPTY)
   }
-  function addToCart(p) {
-    cart.add(p, 1)
+  async function addToCart(p) {
+    if (!(await cart.add(p))) return
     setAdded(p.id)
     setTimeout(() => setAdded((id) => (id === p.id ? null : id)), 1200)
   }
@@ -83,7 +83,7 @@ export default function Browse() {
         </button>
       </form>
 
-      {error && <div className="alert alert-error">{error}</div>}
+      {(error || cart.error) && <div className="alert alert-error">{error || cart.error}</div>}
       {!products ? (
         <p className="muted">Loading…</p>
       ) : products.length === 0 ? (
@@ -103,7 +103,7 @@ export default function Browse() {
                 <br />
                 {p.quantity} {p.unit} available
               </p>
-              <button className="btn btn-primary" onClick={() => addToCart(p)}>
+              <button className="btn btn-primary" disabled={cart.busy} onClick={() => addToCart(p)}>
                 {added === p.id ? 'Added ✓' : 'Add to cart'}
               </button>
             </article>

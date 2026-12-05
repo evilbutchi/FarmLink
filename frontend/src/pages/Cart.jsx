@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { api } from '../api'
 import { useAuth } from '../AuthContext'
@@ -15,6 +15,14 @@ export default function Cart() {
   const [placing, setPlacing] = useState(false)
   const [placed, setPlaced] = useState(null)
 
+  useEffect(() => {
+    cart.refresh()
+  }, [])
+
+  function removeItem(item) {
+    if (window.confirm(`Remove "${item.name}" from your cart?`)) cart.remove(item.productId)
+  }
+
   async function checkout(e) {
     e.preventDefault()
     setError('')
@@ -27,9 +35,9 @@ export default function Cart() {
       const orders = await api('/api/buyer/orders', {
         method: 'POST',
         body: {
-          items: cart.items.map((i) => ({ productId: i.productId, quantity: i.quantity })),
           deliveryAddress: address,
           note,
+          expectedTotal: cart.total,
         },
       })
       cart.clear()
@@ -37,6 +45,7 @@ export default function Cart() {
     } catch (err) {
       setError(err.message)
       setErrors(err.errors || {})
+      cart.refresh()
     } finally {
       setPlacing(false)
     }
@@ -58,7 +67,11 @@ export default function Cart() {
   return (
     <>
       <h1>Cart</h1>
-      {cart.items.length === 0 ? (
+      {cart.error && <div className="alert alert-error">{cart.error}</div>}
+      {error && <div className="alert alert-error">{error}</div>}
+      {cart.loading && cart.items.length === 0 ? (
+        <p className="muted">Loading…</p>
+      ) : cart.items.length === 0 ? (
         <p className="muted">
           Your cart is empty. <Link to="/buyer/browse">Browse produce</Link>
         </p>
@@ -86,20 +99,33 @@ export default function Cart() {
                       </td>
                       <td>
                         {money(i.price)} / {i.unit}
+                        {i.priceChanged && (
+                          <>
+                            <br />
+                            <small className="field-error">Price changed from {money(i.previousPrice)}</small>
+                          </>
+                        )}
+                        {!i.available && (
+                          <>
+                            <br />
+                            <small className="field-error">Not enough stock or no longer listed</small>
+                          </>
+                        )}
                       </td>
                       <td>
                         <input
                           type="number"
                           min="1"
-                          max={i.max}
+                          max={i.stock}
                           value={i.quantity}
                           style={{ width: '5rem', margin: 0 }}
+                          disabled={cart.busy || placing}
                           onChange={(e) => cart.setQty(i.productId, parseInt(e.target.value, 10) || 1)}
                         />
                       </td>
                       <td>{money(i.price * i.quantity)}</td>
                       <td>
-                        <button className="btn btn-ghost" onClick={() => cart.remove(i.productId)}>
+                        <button className="btn btn-ghost" disabled={cart.busy} onClick={() => removeItem(i)}>
                           Remove
                         </button>
                       </td>
@@ -116,7 +142,6 @@ export default function Cart() {
 
           <form className="card form-card" onSubmit={checkout} noValidate>
             <h2>Checkout</h2>
-            {error && <div className="alert alert-error">{error}</div>}
             <label>
               Delivery address
               <input
@@ -132,7 +157,7 @@ export default function Cart() {
               <input value={note} onChange={(e) => setNote(e.target.value)} maxLength={300} />
             </label>
             <p className="hint">Final prices and stock are confirmed by the server when you place the order.</p>
-            <button className="btn btn-primary" disabled={placing} style={{ width: 'auto' }}>
+            <button className="btn btn-primary" disabled={placing || cart.busy} style={{ width: 'auto' }}>
               {placing ? 'Placing order…' : 'Place order'}
             </button>
           </form>
