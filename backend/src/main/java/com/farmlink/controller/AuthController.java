@@ -39,7 +39,6 @@ public class AuthController {
         this.userService = userService;
     }
 
-    /** Lets the SPA obtain the XSRF-TOKEN cookie before its first POST. */
     @GetMapping("/csrf")
     public ResponseEntity<Void> csrf() {
         return ResponseEntity.noContent().build();
@@ -54,12 +53,10 @@ public class AuthController {
     public UserResponse login(@Valid @RequestBody LoginRequest request,
                               HttpServletRequest httpRequest,
                               HttpServletResponse httpResponse) {
-        // Throws BadCredentialsException / DisabledException (handled by GlobalExceptionHandler).
         Authentication authentication = authenticationManager.authenticate(
                 UsernamePasswordAuthenticationToken.unauthenticated(
                         UserService.normalizeEmail(request.email()), request.password()));
 
-        // Prevent session fixation: rotate the session id if a session already exists.
         if (httpRequest.getSession(false) != null) {
             httpRequest.changeSessionId();
         }
@@ -72,7 +69,6 @@ public class AuthController {
         return userService.getByEmail(authentication.getName());
     }
 
-    /** Returns the currently authenticated user, or 401 if there is no valid session. */
     @GetMapping("/me")
     public UserResponse me(Authentication authentication) {
         return userService.getByEmail(authentication.getName());

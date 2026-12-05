@@ -1,5 +1,3 @@
-// Small fetch wrapper: sends the session cookie and the CSRF header on writes.
-
 function getCookie(name) {
   const hit = document.cookie.split('; ').find((c) => c.startsWith(name + '='))
   return hit ? decodeURIComponent(hit.split('=').slice(1).join('=')) : null

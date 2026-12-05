@@ -10,7 +10,6 @@ import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
 
-/** Farmer-only (SecurityConfig: /api/farmer/** needs ROLE_FARMER). The farmer is always the session user. */
 @RestController
 @RequestMapping("/api/farmer")
 public class FarmerProductController {

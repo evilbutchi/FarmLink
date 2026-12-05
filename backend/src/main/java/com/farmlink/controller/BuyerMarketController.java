@@ -12,7 +12,6 @@ import org.springframework.web.bind.annotation.*;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** Buyer-only (SecurityConfig: /api/buyer/** needs ROLE_BUYER). */
 @RestController
 @RequestMapping("/api/buyer")
 public class BuyerMarketController {

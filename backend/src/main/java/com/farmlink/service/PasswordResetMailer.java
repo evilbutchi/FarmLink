@@ -14,11 +14,6 @@ import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
-/**
- * Delivers the reset link. When SMTP is configured (SPRING_MAIL_HOST etc.) it is emailed to the
- * account owner. When it is not, the link is printed to the server console so the feature can still
- * be demonstrated locally. Failures never reach the caller, so the API cannot be used to probe accounts.
- */
 @Component
 public class PasswordResetMailer {
 

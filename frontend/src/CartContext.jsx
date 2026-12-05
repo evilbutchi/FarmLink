@@ -1,8 +1,6 @@
 import { createContext, useContext, useEffect, useState } from 'react'
 import { useAuth } from './AuthContext'
 
-// The cart lives in the browser (localStorage, one cart per buyer). Only product ids and quantities are
-// sent at checkout; the server re-reads prices and stock from the database.
 const CartContext = createContext(null)
 const keyFor = (user) => (user ? `farmlink-cart-${user.id}` : null)
 
@@ -25,11 +23,9 @@ export function CartProvider({ children }) {
     try {
       localStorage.setItem(key, JSON.stringify(items))
     } catch {
-      /* storage unavailable: cart still works for this page view */
     }
   }, [items, key])
 
-  // item = { productId, name, unit, price, farmName, max, quantity }
   function add(product, qty = 1) {
     setItems((cur) => {
       const hit = cur.find((i) => i.productId === product.id)

@@ -1,8 +1,6 @@
 import { defineConfig } from 'vite'
 import react from '@vitejs/plugin-react'
 
-// The dev server proxies /api to the Spring Boot backend so the browser sees a
-// single origin (session cookie + CSRF cookie work without CORS).
 export default defineConfig({
   plugins: [react()],
   server: {

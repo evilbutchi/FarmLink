@@ -26,7 +26,6 @@ export default function Login() {
     setSubmitting(true)
     try {
       const u = await login(email.trim(), password)
-      // Redirect to the dashboard that matches the user's role.
       navigate(ROLE_HOME[u.role], { replace: true })
     } catch (err) {
       setError(err.message || 'Login failed')

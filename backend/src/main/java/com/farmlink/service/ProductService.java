@@ -47,7 +47,6 @@ public class ProductService {
         return ProductResponse.from(products.save(p));
     }
 
-    /** The farmer id comes from the session and is part of the lookup, so a farmer can only touch own listings. */
     @Transactional
     public ProductResponse update(String email, Long id, ProductRequest req) {
         Product p = owned(email, id);
@@ -76,7 +75,6 @@ public class ProductService {
         p.setQuantity(r.quantity());
     }
 
-    /** Marketplace search. Every filter is optional; only active, in-stock products are returned. */
     @Transactional(readOnly = true)
     public List<ProductResponse> search(String q, ProductCategory category,
                                         BigDecimal minPrice, BigDecimal maxPrice, String location) {

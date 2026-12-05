@@ -22,7 +22,6 @@ export default function Browse() {
   }
   useEffect(() => {
     search(EMPTY)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const set = (name) => (e) => setFilters((f) => ({ ...f, [name]: e.target.value }))

@@ -203,7 +203,6 @@ export default function Profile() {
   const [loaded, setLoaded] = useState(null)
   const [loadError, setLoadError] = useState('')
 
-  // Always show the latest saved data from the server.
   useEffect(() => {
     api('/api/profile')
       .then((u) => {
@@ -211,7 +210,6 @@ export default function Profile() {
         updateUser(u)
       })
       .catch((e) => setLoadError(e.message))
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   if (loadError) return <div className="alert alert-error">{loadError}</div>

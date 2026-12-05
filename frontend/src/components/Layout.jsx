@@ -2,7 +2,6 @@ import { NavLink, Outlet, useNavigate } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
 import { useCart } from '../CartContext'
 
-// Navigation per role. Items without a `to` belong to later increments and are shown disabled.
 const MENUS = {
   FARMER: [
     { label: 'Dashboard', to: '/farmer', end: true },

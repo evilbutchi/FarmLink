@@ -12,7 +12,6 @@ export function AuthProvider({ children }) {
   const [user, setUser] = useState(null)
   const [loading, setLoading] = useState(true)
 
-  // Restore the session (if any) when the app loads.
   useEffect(() => {
     let cancelled = false
     api('/api/auth/me')
@@ -43,7 +42,6 @@ export function AuthProvider({ children }) {
     }
   }, [])
 
-  // Lets pages (e.g. the profile page) push fresh user data into the shared state.
   const updateUser = useCallback((u) => setUser(u), [])
 
   return (
