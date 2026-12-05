@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import Pager from '../components/Pager'
 import { CATEGORIES, money } from '../format'
 
 const EMPTY = { name: '', category: 'VEGETABLES', description: '', price: '', unit: 'kg', quantity: '' }
@@ -16,7 +17,9 @@ function validate(f) {
 }
 
 export default function MyListings() {
-  const [products, setProducts] = useState(null)
+  const [data, setData] = useState(null)
+  const [page, setPage] = useState(0)
+  const products = data?.items
   const [form, setForm] = useState(EMPTY)
   const [editId, setEditId] = useState(null)
   const [errors, setErrors] = useState({})
@@ -25,10 +28,13 @@ export default function MyListings() {
   const [saving, setSaving] = useState(false)
   const [removing, setRemoving] = useState(null)
 
-  const load = () => api('/api/farmer/products').then(setProducts).catch((e) => setError(e.message))
+  const load = () =>
+    api(`/api/farmer/products?page=${page}`)
+      .then((d) => (d.items.length === 0 && d.page > 0 ? setPage(d.page - 1) : setData(d)))
+      .catch((e) => setError(e.message))
   useEffect(() => {
     load()
-  }, [])
+  }, [page])
 
   const set = (name) => (e) => {
     setSuccess('')
@@ -186,6 +192,7 @@ export default function MyListings() {
             </table>
           </div>
         )}
+        <Pager data={data} onPage={setPage} />
       </section>
     </>
   )

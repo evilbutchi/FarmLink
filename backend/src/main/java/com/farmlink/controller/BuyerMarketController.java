@@ -29,12 +29,14 @@ public class BuyerMarketController {
     }
 
     @GetMapping("/products")
-    public List<ProductResponse> browse(@RequestParam(required = false) String q,
+    public PageResponse<ProductResponse> browse(@RequestParam(required = false) String q,
                                         @RequestParam(required = false) ProductCategory category,
                                         @RequestParam(required = false) BigDecimal minPrice,
                                         @RequestParam(required = false) BigDecimal maxPrice,
-                                        @RequestParam(required = false) String location) {
-        return productService.search(q, category, minPrice, maxPrice, location);
+                                        @RequestParam(required = false) String location,
+                                        @RequestParam(defaultValue = "0") int page,
+                                        @RequestParam(defaultValue = "12") int size) {
+        return productService.search(q, category, minPrice, maxPrice, location, page, size);
     }
 
     @GetMapping("/cart")
@@ -60,8 +62,10 @@ public class BuyerMarketController {
     }
 
     @GetMapping("/orders")
-    public List<OrderResponse> myOrders(Authentication a) {
-        return orderService.buyerOrders(a.getName());
+    public PageResponse<OrderResponse> myOrders(Authentication a,
+                                                @RequestParam(defaultValue = "0") int page,
+                                                @RequestParam(defaultValue = "10") int size) {
+        return orderService.buyerOrders(a.getName(), page, size);
     }
 
     @PostMapping("/orders/{id}/cancel")

@@ -2,6 +2,7 @@ package com.farmlink.service;
 
 import com.farmlink.dto.CartResponse;
 import com.farmlink.dto.OrderResponse;
+import com.farmlink.dto.PageResponse;
 import com.farmlink.dto.PlaceOrderRequest;
 import com.farmlink.dto.SalesSummary;
 import com.farmlink.exception.BusinessRuleException;
@@ -92,15 +93,15 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> buyerOrders(String email) {
-        return orders.findByBuyerIdOrderByCreatedAtDesc(user(email).getId())
-                .stream().map(OrderResponse::from).toList();
+    public PageResponse<OrderResponse> buyerOrders(String email, int page, int size) {
+        return PageResponse.from(orders.findByBuyerId(user(email).getId(), Paging.newestFirst(page, size)),
+                OrderResponse::from);
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> farmerOrders(String email) {
-        return orders.findByFarmerIdOrderByCreatedAtDesc(user(email).getId())
-                .stream().map(OrderResponse::from).toList();
+    public PageResponse<OrderResponse> farmerOrders(String email, int page, int size) {
+        return PageResponse.from(orders.findByFarmerId(user(email).getId(), Paging.newestFirst(page, size)),
+                OrderResponse::from);
     }
 
     @Transactional
@@ -171,7 +172,7 @@ public class OrderService {
                 .map(n -> new SalesSummary.TopProduct(n, units.get(n), qty.get(n)[0], rev.get(n)))
                 .sorted(Comparator.comparing(SalesSummary.TopProduct::revenue).reversed())
                 .limit(5).toList();
-        long listings = products.findByFarmerIdAndActiveTrueOrderByCreatedAtDesc(farmer.getId()).size();
+        long listings = products.countByFarmerIdAndActiveTrue(farmer.getId());
         return new SalesSummary(revenue, completed, open, listings, top);
     }
 }

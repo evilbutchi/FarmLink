@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import OrderCard from '../components/OrderCard'
+import Pager from '../components/Pager'
 
 export default function MyOrders() {
-  const [orders, setOrders] = useState(null)
+  const [data, setData] = useState(null)
+  const [page, setPage] = useState(0)
+  const orders = data?.items
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [busy, setBusy] = useState(null)
 
-  const load = () => api('/api/buyer/orders').then(setOrders).catch((e) => setError(e.message))
+  const load = () => api(`/api/buyer/orders?page=${page}`).then(setData).catch((e) => setError(e.message))
   useEffect(() => {
     load()
-  }, [])
+  }, [page])
 
   async function cancel(o) {
     if (!window.confirm(`Cancel order #${o.id}?`)) return
@@ -54,6 +57,7 @@ export default function MyOrders() {
           />
         ))
       )}
+      <Pager data={data} onPage={setPage} />
     </>
   )
 }
