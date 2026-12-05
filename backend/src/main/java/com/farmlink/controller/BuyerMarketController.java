@@ -4,6 +4,7 @@ import com.farmlink.dto.*;
 import com.farmlink.model.ProductCategory;
 import com.farmlink.service.CartService;
 import com.farmlink.service.OrderService;
+import com.farmlink.service.PaymentService;
 import com.farmlink.service.ProductService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
@@ -21,8 +22,11 @@ public class BuyerMarketController {
     private final OrderService orderService;
 
     private final CartService cartService;
+    private final PaymentService paymentService;
 
-    public BuyerMarketController(ProductService productService, OrderService orderService, CartService cartService) {
+    public BuyerMarketController(ProductService productService, OrderService orderService, CartService cartService,
+                                 PaymentService paymentService) {
+        this.paymentService = paymentService;
         this.cartService = cartService;
         this.productService = productService;
         this.orderService = orderService;
@@ -66,6 +70,16 @@ public class BuyerMarketController {
                                                 @RequestParam(defaultValue = "0") int page,
                                                 @RequestParam(defaultValue = "10") int size) {
         return orderService.buyerOrders(a.getName(), page, size);
+    }
+
+    @PostMapping("/orders/{id}/payment")
+    public PaymentResponse pay(@PathVariable Long id, Authentication a) {
+        return paymentService.start(a.getName(), id);
+    }
+
+    @PostMapping("/orders/{id}/payment/verify")
+    public OrderResponse verifyPayment(@PathVariable Long id, Authentication a) {
+        return paymentService.verify(a.getName(), id);
     }
 
     @PostMapping("/orders/{id}/cancel")
