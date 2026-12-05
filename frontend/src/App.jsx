@@ -14,6 +14,7 @@ import Sales from './pages/Sales'
 import Browse from './pages/Browse'
 import Cart from './pages/Cart'
 import MyOrders from './pages/MyOrders'
+import NotFound from './pages/NotFound'
 
 function Home() {
   const { user, loading } = useAuth()
@@ -111,7 +112,7 @@ export default function App() {
         />
       </Route>
 
-      <Route path="*" element={<Home />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   )
 }

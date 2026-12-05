@@ -23,6 +23,7 @@ export default function MyListings() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [saving, setSaving] = useState(false)
+  const [removing, setRemoving] = useState(null)
 
   const load = () => api('/api/farmer/products').then(setProducts).catch((e) => setError(e.message))
   useEffect(() => {
@@ -82,6 +83,7 @@ export default function MyListings() {
   async function remove(p) {
     if (!window.confirm(`Remove "${p.name}" from the marketplace?`)) return
     setError('')
+    setRemoving(p.id)
     try {
       await api(`/api/farmer/products/${p.id}`, { method: 'DELETE' })
       if (editId === p.id) reset()
@@ -89,6 +91,8 @@ export default function MyListings() {
       await load()
     } catch (err) {
       setError(err.message)
+    } finally {
+      setRemoving(null)
     }
   }
 
@@ -172,7 +176,7 @@ export default function MyListings() {
                       <button className="btn btn-ghost" onClick={() => startEdit(p)}>
                         Edit
                       </button>{' '}
-                      <button className="btn btn-ghost" onClick={() => remove(p)}>
+                      <button className="btn btn-ghost" disabled={removing === p.id} onClick={() => remove(p)}>
                         Remove
                       </button>
                     </td>
