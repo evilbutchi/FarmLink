@@ -1,10 +1,12 @@
 package com.farmlink.controller;
 
+import com.farmlink.config.CredentialsVersionFilter;
 import com.farmlink.dto.ChangePasswordRequest;
 import com.farmlink.dto.MessageResponse;
 import com.farmlink.dto.UpdateProfileRequest;
 import com.farmlink.dto.UserResponse;
 import com.farmlink.service.UserService;
+import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -37,8 +39,11 @@ public class ProfileController {
 
     @PostMapping("/password")
     public MessageResponse changePassword(@Valid @RequestBody ChangePasswordRequest request,
-                                          Authentication authentication) {
-        userService.changePassword(authentication.getName(), request);
+                                          Authentication authentication,
+                                          HttpServletRequest httpRequest) {
+        int version = userService.changePassword(authentication.getName(), request);
+        httpRequest.changeSessionId();
+        httpRequest.getSession().setAttribute(CredentialsVersionFilter.SESSION_KEY, version);
         return new MessageResponse("Your password has been changed.");
     }
 }

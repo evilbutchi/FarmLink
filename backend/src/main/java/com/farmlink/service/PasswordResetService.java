@@ -108,6 +108,7 @@ public class PasswordResetService {
         User user = userRepository.findById(userId).orElseThrow(InvalidResetTokenException::new);
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         user.setPasswordChangedAt(now);
+        user.bumpCredentialsVersion();
         userRepository.save(user);
 
         tokenRepository.invalidateAllFor(user, now);
