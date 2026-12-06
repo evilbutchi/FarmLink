@@ -102,9 +102,11 @@ ALTER TABLE cart_items ENABLE ROW LEVEL SECURITY;
 
 ```bash
 cd backend
-cp .env.example .env        # Windows: copy .env.example .env  (then edit DB_PASSWORD)
+cp .env.example .env
 mvn spring-boot:run
 ```
+
+On Windows use `copy .env.example .env`, then set `DB_PASSWORD` in the file.
 
 `.env` is git-ignored. Real environment variables (for example set in an IntelliJ run configuration)
 work too.
