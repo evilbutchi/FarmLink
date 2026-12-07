@@ -1,23 +1,27 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { useCart } from '../CartContext'
+import Pager from '../components/Pager'
 import { CATEGORIES, money } from '../format'
 
 const EMPTY = { q: '', category: '', minPrice: '', maxPrice: '', location: '' }
 
 export default function Browse() {
   const [filters, setFilters] = useState(EMPTY)
-  const [products, setProducts] = useState(null)
+  const [data, setData] = useState(null)
+  const [applied, setApplied] = useState(EMPTY)
+  const products = data?.items
   const [error, setError] = useState('')
   const [added, setAdded] = useState(null)
   const cart = useCart()
 
-  function search(f = filters) {
-    const params = new URLSearchParams()
+  function search(f = filters, page = 0) {
+    setApplied(f)
+    const params = new URLSearchParams({ page })
     Object.entries(f).forEach(([k, v]) => v !== '' && params.set(k, v))
     setError('')
     api('/api/buyer/products?' + params.toString())
-      .then(setProducts)
+      .then(setData)
       .catch((e) => setError(e.message))
   }
   useEffect(() => {
@@ -110,6 +114,7 @@ export default function Browse() {
           ))}
         </div>
       )}
+      <Pager data={data} onPage={(p) => search(applied, p)} />
     </>
   )
 }

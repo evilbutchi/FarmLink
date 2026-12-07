@@ -1,6 +1,8 @@
 package com.farmlink.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Check;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -11,7 +13,13 @@ import java.util.List;
 @Table(name = "orders", indexes = {
         @Index(name = "idx_orders_buyer", columnList = "buyer_id"),
         @Index(name = "idx_orders_farmer", columnList = "farmer_id")})
+@Check(constraints = "total >= 0")
 public class CustomerOrder {
+
+    @Version
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private long version;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)

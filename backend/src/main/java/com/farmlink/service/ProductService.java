@@ -1,5 +1,6 @@
 package com.farmlink.service;
 
+import com.farmlink.dto.PageResponse;
 import com.farmlink.dto.ProductRequest;
 import com.farmlink.dto.ProductResponse;
 import com.farmlink.exception.FieldValidationException;
@@ -10,7 +11,6 @@ import com.farmlink.model.User;
 import com.farmlink.repository.ProductRepository;
 import com.farmlink.repository.UserRepository;
 import jakarta.persistence.criteria.Predicate;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,9 +37,10 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProductResponse> listMine(String email) {
-        return products.findByFarmerIdAndActiveTrueOrderByCreatedAtDesc(farmer(email).getId())
-                .stream().map(ProductResponse::from).toList();
+    public PageResponse<ProductResponse> listMine(String email, int page, int size) {
+        return PageResponse.from(
+                products.findByFarmerIdAndActiveTrue(farmer(email).getId(), Paging.newestFirst(page, size)),
+                ProductResponse::from);
     }
 
     @Transactional
@@ -79,8 +80,9 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProductResponse> search(String q, ProductCategory category,
-                                        BigDecimal minPrice, BigDecimal maxPrice, String location) {
+    public PageResponse<ProductResponse> search(String q, ProductCategory category,
+                                                BigDecimal minPrice, BigDecimal maxPrice, String location,
+                                                int page, int size) {
         Map<String, String> errors = new LinkedHashMap<>();
         if (minPrice != null && minPrice.signum() < 0) errors.put("minPrice", "Minimum price cannot be negative");
         if (maxPrice != null && maxPrice.signum() < 0) errors.put("maxPrice", "Maximum price cannot be negative");
@@ -110,8 +112,7 @@ public class ProductService {
             }
             return cb.and(ps.toArray(new Predicate[0]));
         };
-        return products.findAll(spec, Sort.by(Sort.Direction.DESC, "createdAt"))
-                .stream().map(ProductResponse::from).toList();
+        return PageResponse.from(products.findAll(spec, Paging.newestFirst(page, size)), ProductResponse::from);
     }
 
     private static String escape(String s) {

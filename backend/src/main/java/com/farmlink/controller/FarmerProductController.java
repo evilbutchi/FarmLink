@@ -8,8 +8,6 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
-import java.util.List;
-
 @RestController
 @RequestMapping("/api/farmer")
 public class FarmerProductController {
@@ -23,8 +21,10 @@ public class FarmerProductController {
     }
 
     @GetMapping("/products")
-    public List<ProductResponse> myProducts(Authentication a) {
-        return productService.listMine(a.getName());
+    public PageResponse<ProductResponse> myProducts(Authentication a,
+                                                    @RequestParam(defaultValue = "0") int page,
+                                                    @RequestParam(defaultValue = "10") int size) {
+        return productService.listMine(a.getName(), page, size);
     }
 
     @PostMapping("/products")
@@ -45,8 +45,10 @@ public class FarmerProductController {
     }
 
     @GetMapping("/orders")
-    public List<OrderResponse> orders(Authentication a) {
-        return orderService.farmerOrders(a.getName());
+    public PageResponse<OrderResponse> orders(Authentication a,
+                                              @RequestParam(defaultValue = "0") int page,
+                                              @RequestParam(defaultValue = "10") int size) {
+        return orderService.farmerOrders(a.getName(), page, size);
     }
 
     @PostMapping("/orders/{id}/status")
