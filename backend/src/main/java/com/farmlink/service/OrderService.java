@@ -1,11 +1,13 @@
 package com.farmlink.service;
 
+import com.farmlink.dto.CartResponse;
 import com.farmlink.dto.OrderResponse;
 import com.farmlink.dto.PlaceOrderRequest;
 import com.farmlink.dto.SalesSummary;
 import com.farmlink.exception.BusinessRuleException;
 import com.farmlink.exception.NotFoundException;
 import com.farmlink.model.*;
+import com.farmlink.repository.CartItemRepository;
 import com.farmlink.repository.OrderRepository;
 import com.farmlink.repository.ProductRepository;
 import com.farmlink.repository.UserRepository;
@@ -22,7 +24,11 @@ public class OrderService {
     private final ProductRepository products;
     private final UserRepository users;
 
-    public OrderService(OrderRepository orders, ProductRepository products, UserRepository users) {
+    private final CartItemRepository cartItems;
+
+    public OrderService(OrderRepository orders, ProductRepository products, UserRepository users,
+                        CartItemRepository cartItems) {
+        this.cartItems = cartItems;
         this.orders = orders;
         this.products = products;
         this.users = users;
@@ -35,18 +41,26 @@ public class OrderService {
     @Transactional
     public List<OrderResponse> place(String buyerEmail, PlaceOrderRequest req) {
         User buyer = user(buyerEmail);
+        users.lockById(buyer.getId());
 
-        Map<Long, Integer> wanted = new TreeMap<>();
-        for (PlaceOrderRequest.Item i : req.items()) {
-            wanted.merge(i.productId(), i.quantity(), Integer::sum);
+        List<CartItem> cart = new ArrayList<>(cartItems.findByBuyerIdOrderByIdAsc(buyer.getId()));
+        if (cart.isEmpty()) {
+            throw new BusinessRuleException("Your cart is empty.");
         }
+        BigDecimal currentTotal = CartResponse.from(cart).total();
+        if (currentTotal.compareTo(req.expectedTotal()) != 0) {
+            throw new BusinessRuleException(
+                    "Prices or quantities in your cart changed. Review the new total and place the order again.");
+        }
+        cart.sort(Comparator.comparing(c -> c.getProduct().getId()));
 
         Map<Long, CustomerOrder> byFarmer = new LinkedHashMap<>();
-        for (Map.Entry<Long, Integer> e : wanted.entrySet()) {
-            Product p = products.findById(e.getKey())
-                    .filter(Product::isActive)
-                    .orElseThrow(() -> new BusinessRuleException("A product in your cart is no longer available."));
-            int qty = e.getValue();
+        for (CartItem line : cart) {
+            Product p = line.getProduct();
+            if (!p.isActive()) {
+                throw new BusinessRuleException(p.getName() + " is no longer available. Remove it from your cart.");
+            }
+            int qty = line.getQuantity();
             if (products.deductStock(p.getId(), qty) == 0) {
                 throw new BusinessRuleException("Not enough stock for " + p.getName() + ".");
             }
@@ -66,6 +80,7 @@ public class OrderService {
             item.setQuantity(qty);
             order.addItem(item);
         }
+        cartItems.deleteAll(cart);
 
         List<OrderResponse> result = new ArrayList<>();
         for (CustomerOrder o : byFarmer.values()) {
