@@ -39,14 +39,12 @@ public class User {
     @Column(length = 20)
     private String phone;
 
-    // Farmer profile
     @Column(name = "farm_name", length = 120)
     private String farmName;
 
     @Column(name = "farm_location", length = 200)
     private String farmLocation;
 
-    // Buyer profile
     @Enumerated(EnumType.STRING)
     @Column(name = "buyer_type", length = 20)
     private BuyerType buyerType;
@@ -60,7 +58,6 @@ public class User {
     @Column(name = "created_at", nullable = false, updatable = false)
     private Instant createdAt;
 
-    // Nullable on purpose so the column can be added to a table that already has rows.
     @Column(name = "updated_at")
     private Instant updatedAt;
 

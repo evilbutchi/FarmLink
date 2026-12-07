@@ -35,11 +35,9 @@ public class Product {
     @Column(nullable = false, length = 20)
     private String unit;
 
-    /** Units in stock. Reduced when an order is placed. */
     @Column(nullable = false)
     private int quantity;
 
-    /** Soft delete: old orders keep pointing at the product. */
     @Column(nullable = false)
     private boolean active = true;
 

@@ -38,7 +38,6 @@ a { color: var(--green-700); }
   margin-bottom: 1rem;
 }
 
-/* Buttons */
 .btn {
   display: inline-block;
   border: 1px solid transparent;
@@ -55,7 +54,6 @@ a { color: var(--green-700); }
 .btn-ghost { background: transparent; border-color: var(--line); color: var(--green-900); padding: .35rem .8rem; }
 .btn-ghost:hover { background: var(--green-100); }
 
-/* Auth pages */
 .auth-page { min-height: 100vh; display: grid; place-items: center; padding: 1.5rem; }
 .auth-card { width: 100%; max-width: 400px; }
 .auth-card.wide { max-width: 520px; }
@@ -98,7 +96,6 @@ a.btn { text-align: center; }
 }
 .role-option.selected { border-color: var(--green-700); background: var(--green-100); }
 
-/* App shell */
 .app-shell { min-height: 100vh; }
 .topbar {
   display: flex;
@@ -130,7 +127,6 @@ a.btn { text-align: center; }
 .content { max-width: 1000px; margin: 0 auto; padding: 1.5rem; }
 .center-screen { min-height: 60vh; display: grid; place-items: center; color: var(--muted); padding: 1rem; }
 
-/* Badges */
 .badge {
   display: inline-block;
   padding: .1rem .55rem;
@@ -142,7 +138,6 @@ a.btn { text-align: center; }
 .badge-farmer { background: #fff3cf; color: #7a5b00; }
 .badge-buyer { background: #dcecff; color: #1d4f91; }
 
-/* Dashboard bits */
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 1rem; margin-top: 1rem; }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 1rem; margin: 1rem 0; }
 .stat { margin: 0; text-align: center; }
@@ -159,7 +154,6 @@ table { width: 100%; border-collapse: collapse; font-size: .92rem; }
 th, td { text-align: left; padding: .55rem .6rem; border-bottom: 1px solid var(--line); }
 th { color: var(--muted); font-weight: 600; font-size: .8rem; text-transform: uppercase; letter-spacing: .03em; }
 
-/* Marketplace */
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .75rem; }
 .product h2 { margin: .4rem 0 .2rem; }
 .product .price { font-size: 1.25rem; font-weight: 700; color: var(--green-700); }

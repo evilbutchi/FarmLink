@@ -1,5 +1,3 @@
-// Client-side checks that mirror the server rules (the server always re-validates).
-
 export function validateNewPassword(pw) {
   if (!pw) return 'New password is required'
   if (pw.length < 8) return 'Password must be at least 8 characters'

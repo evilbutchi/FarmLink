@@ -14,10 +14,6 @@ import jakarta.persistence.Table;
 
 import java.time.Instant;
 
-/**
- * A password-reset request. The raw token is only ever sent to the user (by email);
- * the database stores just its SHA-256 hash, so a database leak cannot be used to reset accounts.
- */
 @Entity
 @Table(name = "password_reset_tokens",
         indexes = @Index(name = "idx_prt_user", columnList = "user_id"))
@@ -37,7 +33,6 @@ public class PasswordResetToken {
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
-    /** Set when the token is consumed (single use) or superseded by a newer request. */
     @Column(name = "used_at")
     private Instant usedAt;
 

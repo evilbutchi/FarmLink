@@ -16,7 +16,6 @@ public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpec
 
     Optional<Product> findByIdAndFarmerIdAndActiveTrue(Long id, Long farmerId);
 
-    /** Atomic stock deduction: succeeds only if enough stock is left, so two buyers cannot oversell. */
     @Modifying(flushAutomatically = true)
     @Query("update Product p set p.quantity = p.quantity - :qty where p.id = :id and p.active = true and p.quantity >= :qty")
     int deductStock(@Param("id") Long id, @Param("qty") int qty);

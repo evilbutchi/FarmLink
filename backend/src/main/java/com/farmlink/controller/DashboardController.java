@@ -7,10 +7,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * Role-specific dashboard endpoints. Access is restricted per role in SecurityConfig
- * (/api/farmer/** -> FARMER, /api/buyer/** -> BUYER).
- */
 @RestController
 @RequestMapping("/api")
 public class DashboardController {

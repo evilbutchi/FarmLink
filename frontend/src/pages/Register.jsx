@@ -68,7 +68,6 @@ export default function Register() {
       await register(payload)
       navigate('/login', { replace: true, state: { registered: true } })
     } catch (err) {
-      // Show server-side field errors (duplicate email, validation) next to the fields.
       if (err.errors && Object.keys(err.errors).length) setErrors(err.errors)
       setError(err.message || 'Registration failed')
     } finally {

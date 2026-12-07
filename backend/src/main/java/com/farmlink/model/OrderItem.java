@@ -4,7 +4,6 @@ import jakarta.persistence.*;
 
 import java.math.BigDecimal;
 
-/** Line of an order. Name, unit and price are copied so later edits to the product do not change history. */
 @Entity
 @Table(name = "order_items")
 public class OrderItem {

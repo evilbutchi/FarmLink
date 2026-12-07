@@ -30,7 +30,6 @@ export default function App() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
 
-      {/* Authenticated area: every child route is role-restricted. */}
       <Route
         element={
           <ProtectedRoute>

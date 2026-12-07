@@ -32,15 +32,10 @@ public class OrderService {
         return users.findByEmail(email).orElseThrow(() -> new NotFoundException("Account not found"));
     }
 
-    /**
-     * Checkout. Runs in one transaction: if any line cannot be fulfilled, nothing is saved and no stock changes.
-     * Items are grouped per farmer, so a cart with produce from two farms creates two orders.
-     */
     @Transactional
     public List<OrderResponse> place(String buyerEmail, PlaceOrderRequest req) {
         User buyer = user(buyerEmail);
 
-        // Merge duplicate lines and process in id order (consistent lock order avoids deadlocks).
         Map<Long, Integer> wanted = new TreeMap<>();
         for (PlaceOrderRequest.Item i : req.items()) {
             wanted.merge(i.productId(), i.quantity(), Integer::sum);
@@ -67,7 +62,7 @@ public class OrderService {
             item.setProductId(p.getId());
             item.setProductName(p.getName());
             item.setUnit(p.getUnit());
-            item.setUnitPrice(p.getPrice()); // price taken from the database, never from the client
+            item.setUnitPrice(p.getPrice());
             item.setQuantity(qty);
             order.addItem(item);
         }
@@ -93,7 +88,6 @@ public class OrderService {
                 .stream().map(OrderResponse::from).toList();
     }
 
-    /** Buyers may cancel only while the farmer has not yet confirmed. */
     @Transactional
     public OrderResponse buyerCancel(String email, Long orderId) {
         CustomerOrder o = orders.findByIdAndBuyerId(orderId, user(email).getId())
@@ -105,7 +99,6 @@ public class OrderService {
         return OrderResponse.from(cancelAndRestock(o));
     }
 
-    /** Farmer moves an order forward: PLACED -> CONFIRMED -> READY -> COMPLETED, or cancels before READY. */
     @Transactional
     public OrderResponse farmerSetStatus(String email, Long orderId, OrderStatus next) {
         CustomerOrder o = orders.findByIdAndFarmerId(orderId, user(email).getId())

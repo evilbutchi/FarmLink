@@ -14,10 +14,6 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
-/**
- * "My account" endpoints. None of them accepts a user id: every operation applies to the
- * authenticated user taken from the session, so one user can never read or change another's profile.
- */
 @RestController
 @RequestMapping("/api/profile")
 public class ProfileController {

@@ -9,7 +9,6 @@ const UPCOMING = {
   BUYER: [['/buyer/browse', 'Browse and search produce'], ['/buyer/cart', 'Open my cart'], ['/buyer/orders', 'Track my orders']],
 }
 
-/** Shared dashboard for FARMER and BUYER. Data comes from the role-protected backend endpoint. */
 export default function ProfileDashboard({ role }) {
   const [data, setData] = useState(null)
   const [error, setError] = useState('')

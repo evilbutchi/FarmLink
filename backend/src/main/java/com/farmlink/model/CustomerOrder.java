@@ -7,7 +7,6 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-/** One order covers the items a buyer bought from a single farmer. */
 @Entity
 @Table(name = "orders", indexes = {
         @Index(name = "idx_orders_buyer", columnList = "buyer_id"),

@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
-/** Public endpoints for the "Forgot password" flow (the user is not logged in). */
 @RestController
 @RequestMapping("/api/auth")
 public class PasswordResetController {
@@ -27,7 +26,6 @@ public class PasswordResetController {
     @PostMapping("/forgot-password")
     public MessageResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
         passwordResetService.requestReset(request.email());
-        // Same answer whether or not the account exists.
         return new MessageResponse(
                 "If an account exists for that email, a password reset link has been sent.");
     }
