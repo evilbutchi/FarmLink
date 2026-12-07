@@ -38,7 +38,7 @@ export default function ForgotPassword() {
           <>
             <div className="alert alert-success" role="status">
               If an account exists for that email, a password reset link has been sent. The link works once
-              and expires soon.
+              and expires soon. If nothing arrives within a few minutes, request it again.
             </div>
             <Link className="btn btn-primary" to="/login">
               Back to login

@@ -37,6 +37,14 @@ public class CustomerOrder {
     @Column(nullable = false, length = 20)
     private OrderStatus status = OrderStatus.PLACED;
 
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'UNPAID'")
+    @Column(name = "payment_status", nullable = false, length = 20)
+    private PaymentStatus paymentStatus = PaymentStatus.UNPAID;
+
+    @Column(name = "payment_session_id", unique = true, length = 100)
+    private String paymentSessionId;
+
     @Column(name = "delivery_address", nullable = false, length = 250)
     private String deliveryAddress;
 
@@ -74,6 +82,10 @@ public class CustomerOrder {
     public void setFarmer(User farmer) { this.farmer = farmer; }
     public OrderStatus getStatus() { return status; }
     public void setStatus(OrderStatus status) { this.status = status; }
+    public PaymentStatus getPaymentStatus() { return paymentStatus; }
+    public void setPaymentStatus(PaymentStatus paymentStatus) { this.paymentStatus = paymentStatus; }
+    public String getPaymentSessionId() { return paymentSessionId; }
+    public void setPaymentSessionId(String paymentSessionId) { this.paymentSessionId = paymentSessionId; }
     public String getDeliveryAddress() { return deliveryAddress; }
     public void setDeliveryAddress(String deliveryAddress) { this.deliveryAddress = deliveryAddress; }
     public String getNote() { return note; }

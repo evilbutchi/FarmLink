@@ -74,7 +74,9 @@ public class PasswordResetService {
         token.setExpiresAt(now.plus(ttl));
         tokenRepository.save(token);
 
-        mailer.sendResetLink(user, rawToken, ttl);
+        if (!mailer.sendResetLink(user, rawToken, ttl)) {
+            tokenRepository.delete(token);
+        }
     }
 
     @Transactional(readOnly = true)

@@ -139,6 +139,9 @@ public class OrderService {
     }
 
     private CustomerOrder cancelAndRestock(CustomerOrder o) {
+        if (o.getPaymentStatus() == PaymentStatus.PAID) {
+            throw new BusinessRuleException("This order is already paid. Contact the other party to arrange a refund.");
+        }
         for (OrderItem i : o.getItems()) {
             products.restock(i.getProductId(), i.getQuantity());
         }

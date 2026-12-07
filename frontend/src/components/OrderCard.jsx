@@ -1,11 +1,14 @@
-import { STATUS_LABEL, money } from '../format'
+import { PAYMENT_LABEL, STATUS_LABEL, money } from '../format'
 
 export default function OrderCard({ order, role, actions }) {
   return (
     <article className="card">
       <div className="row-between">
         <h2 style={{ margin: 0 }}>Order #{order.id}</h2>
-        <span className={`badge status-${order.status.toLowerCase()}`}>{STATUS_LABEL[order.status]}</span>
+        <span>
+          <span className="badge">{PAYMENT_LABEL[order.paymentStatus]}</span>{' '}
+          <span className={`badge status-${order.status.toLowerCase()}`}>{STATUS_LABEL[order.status]}</span>
+        </span>
       </div>
       <p className="muted" style={{ margin: '.25rem 0 .75rem' }}>
         {new Date(order.createdAt).toLocaleString()} ·{' '}
