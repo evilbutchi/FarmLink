@@ -2,6 +2,7 @@ package com.farmlink.service;
 
 import com.farmlink.dto.ProductRequest;
 import com.farmlink.dto.ProductResponse;
+import com.farmlink.exception.FieldValidationException;
 import com.farmlink.exception.NotFoundException;
 import com.farmlink.model.Product;
 import com.farmlink.model.ProductCategory;
@@ -16,7 +17,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ProductService {
@@ -78,6 +81,16 @@ public class ProductService {
     @Transactional(readOnly = true)
     public List<ProductResponse> search(String q, ProductCategory category,
                                         BigDecimal minPrice, BigDecimal maxPrice, String location) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        if (minPrice != null && minPrice.signum() < 0) errors.put("minPrice", "Minimum price cannot be negative");
+        if (maxPrice != null && maxPrice.signum() < 0) errors.put("maxPrice", "Maximum price cannot be negative");
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            errors.put("maxPrice", "Maximum price must not be lower than the minimum");
+        }
+        if (q != null && q.length() > 100) errors.put("q", "Search text is too long");
+        if (location != null && location.length() > 200) errors.put("location", "Location is too long");
+        if (!errors.isEmpty()) throw new FieldValidationException(errors);
+
         Specification<Product> spec = (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();
             ps.add(cb.isTrue(root.get("active")));
