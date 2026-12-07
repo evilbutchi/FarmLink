@@ -12,6 +12,8 @@ import jakarta.persistence.PreUpdate;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 
+import org.hibernate.annotations.ColumnDefault;
+
 import java.time.Instant;
 
 @Entity
@@ -60,6 +62,10 @@ public class User {
 
     @Column(name = "updated_at")
     private Instant updatedAt;
+
+    @ColumnDefault("0")
+    @Column(name = "credentials_version", nullable = false)
+    private int credentialsVersion;
 
     @Column(name = "password_changed_at")
     private Instant passwordChangedAt;
@@ -111,6 +117,9 @@ public class User {
     public Instant getCreatedAt() { return createdAt; }
 
     public Instant getUpdatedAt() { return updatedAt; }
+
+    public int getCredentialsVersion() { return credentialsVersion; }
+    public void bumpCredentialsVersion() { credentialsVersion++; }
 
     public Instant getPasswordChangedAt() { return passwordChangedAt; }
     public void setPasswordChangedAt(Instant passwordChangedAt) { this.passwordChangedAt = passwordChangedAt; }

@@ -90,6 +90,11 @@ public class UserService {
     }
 
     @Transactional(readOnly = true)
+    public int credentialsVersion(String email) {
+        return findAuthenticatedUser(email).getCredentialsVersion();
+    }
+
+    @Transactional(readOnly = true)
     public UserResponse getByEmail(String email) {
         return userRepository.findByEmail(normalizeEmail(email))
                 .map(UserResponse::from)
@@ -128,7 +133,7 @@ public class UserService {
     }
 
     @Transactional
-    public void changePassword(String email, ChangePasswordRequest req) {
+    public int changePassword(String email, ChangePasswordRequest req) {
         User user = findAuthenticatedUser(email);
 
         Map<String, String> errors = new LinkedHashMap<>();
@@ -146,7 +151,9 @@ public class UserService {
 
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
         user.setPasswordChangedAt(Instant.now());
+        user.bumpCredentialsVersion();
         userRepository.save(user);
+        return user.getCredentialsVersion();
     }
 
     private User findAuthenticatedUser(String email) {
