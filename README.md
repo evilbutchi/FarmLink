@@ -5,6 +5,7 @@ Direct farm-to-buyer marketplace (IT342 project). The repository currently conta
 - **Project Development Increment 1**: User Accounts and Authentication
 - **Project Development Increment 2**: User Profile Management, Reset Password, Change Password
 - **Project Development Increment 3**: Core marketplace (produce listings, browse/search/filter, cart and checkout, order tracking, farmer sales)
+- **Hardening**: validation, access control, data integrity, PayMongo online payment, external system failure handling and automated tests
 
 Roles follow the approved SRS: **Farmer** and **Buyer**.
 
@@ -51,11 +52,18 @@ Roles follow the approved SRS: **Farmer** and **Buyer**.
 
 7. **Produce listings (Farmer)** (`/farmer/listings`): add, edit and remove own listings (name, category, description, price, unit, stock). Removal is a soft delete so past orders keep their history. A farmer can only change listings that belong to them.
 8. **Browse, search and filter (Buyer)** (`/buyer/browse`): keyword, category, price range and farm location filters. Only active, in-stock produce is shown.
-9. **Cart and checkout (Buyer)** (`/buyer/cart`): the cart is kept in the browser per buyer; at checkout only product ids and quantities are sent. The server reads the prices from the database, deducts stock with one atomic UPDATE (no overselling), and creates **one order per farm** in a single transaction (all or nothing).
+9. **Cart and checkout (Buyer)** (`/buyer/cart`): the cart is stored on the server, so it follows the buyer across devices. Checkout is rejected if the total changed since the buyer last saw it. The server reads the prices from the database, deducts stock with one atomic UPDATE (no overselling), and creates **one order per farm** in a single transaction (all or nothing).
 10. **Order tracking**: buyers see their orders at `/buyer/orders` and may cancel while the order is Placed. Farmers process orders at `/farmer/orders`: Placed → Confirmed → Ready → Completed, or Cancelled before Ready. Cancelling returns the stock. Invalid transitions are rejected by the server.
 11. **Farmer sales** (`/farmer/sales`): revenue from completed orders, order counts, active listings and top products.
 
-Not part of this increment: payment gateway, SMS notices, map view and product photos (see the completion report).
+### Hardening
+
+12. **Online payment (PayMongo)**: buyers pay an order from **My Orders**. The order is saved before PayMongo is contacted, so a slow or unavailable provider never loses it. Use **Check payment** to confirm the result.
+13. **Account protection**: login is locked for 15 minutes after 5 failures from the same address, and changing or resetting a password signs out other sessions.
+14. **Consistent errors**: every API error is JSON (`message`, `errors`) with no stack trace.
+15. **Pagination** on listings, browse and order lists.
+
+Not yet built: SMS notices, map view and product photos.
 
 ## Prerequisites
 
@@ -74,7 +82,7 @@ Local PostgreSQL:
 CREATE DATABASE farmlink;
 ```
 
-Tables (`users`, `password_reset_tokens`, `products`, `orders`, `order_items`) are created and updated automatically on start
+Tables (`users`, `password_reset_tokens`, `products`, `orders`, `order_items`, `cart_items`) are created and updated automatically on start
 (`spring.jpa.hibernate.ddl-auto=update`).
 
 Supabase: use the **Session pooler** connection details for `DB_URL` / `DB_USERNAME` / `DB_PASSWORD`, run
@@ -87,6 +95,7 @@ ALTER TABLE password_reset_tokens ENABLE ROW LEVEL SECURITY;
 ALTER TABLE products ENABLE ROW LEVEL SECURITY;
 ALTER TABLE orders ENABLE ROW LEVEL SECURITY;
 ALTER TABLE order_items ENABLE ROW LEVEL SECURITY;
+ALTER TABLE cart_items ENABLE ROW LEVEL SECURITY;
 ```
 
 ### 2. Backend (http://localhost:8080)
@@ -131,8 +140,32 @@ npm install
 npm run dev
 ```
 
-The Vite dev server proxies `/api` to the backend, so the session and CSRF cookies work without CORS
-configuration. Open http://localhost:5173.
+The Vite dev server proxies `/api` to the backend. The backend accepts cross-origin requests only from
+`FRONTEND_URL`. Open http://localhost:5173.
+
+## Running the backend tests
+
+The tests use an in-memory H2 database and a local stand-in for PayMongo, so they need no PostgreSQL, internet payment account or mail server.
+
+```bash
+cd backend
+mvn test
+```
+
+To use the Maven wrapper instead, generate it once with `mvn -N wrapper:wrapper`, then run `./mvnw test` (Windows: `mvnw.cmd test`).
+
+## External systems
+
+| System | Used for | Configuration | When it fails |
+|---|---|---|---|
+| PayMongo Checkout API | Online payment | `PAYMONGO_SECRET_KEY` (use a test key, `sk_test_...`) | HTTP 503 with a clear message; the order stays saved |
+| SMTP server | Password reset email | `spring.mail.host`, `spring.mail.username`, `spring.mail.password` | HTTP 503 with a clear message; the error is logged |
+
+Optional: `PAYMONGO_METHODS` (default `card,gcash`), `PAYMONGO_BASE_URL`, `PAYMONGO_CONNECT_TIMEOUT_MS` (5000), `PAYMONGO_READ_TIMEOUT_MS` (10000), `LOGIN_MAX_ATTEMPTS` (5), `LOGIN_LOCK_MINUTES` (15).
+
+## Upgrading an existing database
+
+Start the backend once so new tables and columns are created, then run `docs/db/hardening-constraints.sql` once in the Supabase SQL editor (or `psql`). It adds check constraints and cascade rules to tables that already exist and enables row level security on `cart_items`.
 
 ## Demo walkthrough
 
@@ -181,7 +214,11 @@ configuration. Open http://localhost:5173.
 | POST   | `/api/farmer/orders/{id}/status`      | FARMER        | Move an order to its next status or cancel   |
 | GET    | `/api/farmer/sales`                   | FARMER        | Sales summary                                |
 | GET    | `/api/buyer/products`                 | BUYER         | Browse; optional `q`, `category`, `minPrice`, `maxPrice`, `location` |
-| POST   | `/api/buyer/orders`                   | BUYER         | Checkout (one order per farm)                |
+| GET    | `/api/buyer/cart`                     | BUYER         | Own cart                                     |
+| PUT/DELETE | `/api/buyer/cart/{productId}`     | BUYER         | Set quantity / remove from own cart          |
+| POST   | `/api/buyer/orders`                   | BUYER         | Checkout the cart (one order per farm)       |
+| POST   | `/api/buyer/orders/{id}/payment`      | BUYER         | Start online payment for own order           |
+| POST   | `/api/buyer/orders/{id}/payment/verify` | BUYER       | Confirm payment with PayMongo                |
 | GET    | `/api/buyer/orders`                   | BUYER         | Own orders                                   |
 | POST   | `/api/buyer/orders/{id}/cancel`       | BUYER         | Cancel while still Placed                    |
 | GET    | `/api/farmer/dashboard`               | FARMER        | Farmer dashboard data                        |
@@ -192,7 +229,7 @@ configuration. Open http://localhost:5173.
 ```
 backend/   Spring Boot API (config, controller, dto, exception, model, repository, service)
 frontend/  React app (pages, components, AuthContext, api.js, validation.js)
-docs/      Increment completion reports
+docs/      Completion reports, hardening report and database script
 ```
 
 ## Security notes
@@ -201,5 +238,5 @@ docs/      Increment completion reports
 - Reset tokens are random (SecureRandom, 256 bits), stored only as SHA-256 hashes, expire, and are single use.
 - Profile and password endpoints identify the user from the session, never from a request parameter.
 - All state-changing requests require a CSRF token.
-- Prices and stock are always read on the server at checkout; the client only sends product ids and quantities.
+- Prices and stock are always read on the server at checkout; the client only sends the total it was shown.
 - Farmers can only change their own listings and orders; buyers can only see and cancel their own orders (ids are always combined with the session user in the query).
