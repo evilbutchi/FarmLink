@@ -12,12 +12,11 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.PrePersist;
 import jakarta.persistence.Table;
 
+import org.hibernate.annotations.OnDelete;
+import org.hibernate.annotations.OnDeleteAction;
+
 import java.time.Instant;
 
-/**
- * A password-reset request. The raw token is only ever sent to the user (by email);
- * the database stores just its SHA-256 hash, so a database leak cannot be used to reset accounts.
- */
 @Entity
 @Table(name = "password_reset_tokens",
         indexes = @Index(name = "idx_prt_user", columnList = "user_id"))
@@ -29,6 +28,7 @@ public class PasswordResetToken {
 
     @ManyToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "user_id", nullable = false)
+    @OnDelete(action = OnDeleteAction.CASCADE)
     private User user;
 
     @Column(name = "token_hash", nullable = false, unique = true, length = 64)
@@ -37,7 +37,6 @@ public class PasswordResetToken {
     @Column(name = "expires_at", nullable = false)
     private Instant expiresAt;
 
-    /** Set when the token is consumed (single use) or superseded by a newer request. */
     @Column(name = "used_at")
     private Instant usedAt;
 

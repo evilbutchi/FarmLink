@@ -4,6 +4,7 @@ import com.farmlink.dto.ForgotPasswordRequest;
 import com.farmlink.dto.MessageResponse;
 import com.farmlink.dto.ResetPasswordRequest;
 import com.farmlink.dto.TokenCheckRequest;
+import com.farmlink.service.PasswordResetMailer;
 import com.farmlink.service.PasswordResetService;
 import jakarta.validation.Valid;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,23 +14,26 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.Map;
 
-/** Public endpoints for the "Forgot password" flow (the user is not logged in). */
 @RestController
 @RequestMapping("/api/auth")
 public class PasswordResetController {
 
     private final PasswordResetService passwordResetService;
 
-    public PasswordResetController(PasswordResetService passwordResetService) {
+    private final PasswordResetMailer mailer;
+
+    public PasswordResetController(PasswordResetService passwordResetService, PasswordResetMailer mailer) {
+        this.mailer = mailer;
         this.passwordResetService = passwordResetService;
     }
 
     @PostMapping("/forgot-password")
     public MessageResponse forgotPassword(@Valid @RequestBody ForgotPasswordRequest request) {
+        mailer.requireAvailable();
         passwordResetService.requestReset(request.email());
-        // Same answer whether or not the account exists.
         return new MessageResponse(
-                "If an account exists for that email, a password reset link has been sent.");
+                "If an account exists for that email, a password reset link has been sent. "
+                        + "If nothing arrives within a few minutes, request it again.");
     }
 
     @PostMapping("/reset-password/validate")

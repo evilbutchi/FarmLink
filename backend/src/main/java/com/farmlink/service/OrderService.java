@@ -1,11 +1,14 @@
 package com.farmlink.service;
 
+import com.farmlink.dto.CartResponse;
 import com.farmlink.dto.OrderResponse;
+import com.farmlink.dto.PageResponse;
 import com.farmlink.dto.PlaceOrderRequest;
 import com.farmlink.dto.SalesSummary;
 import com.farmlink.exception.BusinessRuleException;
 import com.farmlink.exception.NotFoundException;
 import com.farmlink.model.*;
+import com.farmlink.repository.CartItemRepository;
 import com.farmlink.repository.OrderRepository;
 import com.farmlink.repository.ProductRepository;
 import com.farmlink.repository.UserRepository;
@@ -22,7 +25,11 @@ public class OrderService {
     private final ProductRepository products;
     private final UserRepository users;
 
-    public OrderService(OrderRepository orders, ProductRepository products, UserRepository users) {
+    private final CartItemRepository cartItems;
+
+    public OrderService(OrderRepository orders, ProductRepository products, UserRepository users,
+                        CartItemRepository cartItems) {
+        this.cartItems = cartItems;
         this.orders = orders;
         this.products = products;
         this.users = users;
@@ -32,26 +39,29 @@ public class OrderService {
         return users.findByEmail(email).orElseThrow(() -> new NotFoundException("Account not found"));
     }
 
-    /**
-     * Checkout. Runs in one transaction: if any line cannot be fulfilled, nothing is saved and no stock changes.
-     * Items are grouped per farmer, so a cart with produce from two farms creates two orders.
-     */
     @Transactional
     public List<OrderResponse> place(String buyerEmail, PlaceOrderRequest req) {
         User buyer = user(buyerEmail);
+        users.lockById(buyer.getId());
 
-        // Merge duplicate lines and process in id order (consistent lock order avoids deadlocks).
-        Map<Long, Integer> wanted = new TreeMap<>();
-        for (PlaceOrderRequest.Item i : req.items()) {
-            wanted.merge(i.productId(), i.quantity(), Integer::sum);
+        List<CartItem> cart = new ArrayList<>(cartItems.findByBuyerIdOrderByIdAsc(buyer.getId()));
+        if (cart.isEmpty()) {
+            throw new BusinessRuleException("Your cart is empty.");
         }
+        BigDecimal currentTotal = CartResponse.from(cart).total();
+        if (currentTotal.compareTo(req.expectedTotal()) != 0) {
+            throw new BusinessRuleException(
+                    "Prices or quantities in your cart changed. Review the new total and place the order again.");
+        }
+        cart.sort(Comparator.comparing(c -> c.getProduct().getId()));
 
         Map<Long, CustomerOrder> byFarmer = new LinkedHashMap<>();
-        for (Map.Entry<Long, Integer> e : wanted.entrySet()) {
-            Product p = products.findById(e.getKey())
-                    .filter(Product::isActive)
-                    .orElseThrow(() -> new BusinessRuleException("A product in your cart is no longer available."));
-            int qty = e.getValue();
+        for (CartItem line : cart) {
+            Product p = line.getProduct();
+            if (!p.isActive()) {
+                throw new BusinessRuleException(p.getName() + " is no longer available. Remove it from your cart.");
+            }
+            int qty = line.getQuantity();
             if (products.deductStock(p.getId(), qty) == 0) {
                 throw new BusinessRuleException("Not enough stock for " + p.getName() + ".");
             }
@@ -67,10 +77,11 @@ public class OrderService {
             item.setProductId(p.getId());
             item.setProductName(p.getName());
             item.setUnit(p.getUnit());
-            item.setUnitPrice(p.getPrice()); // price taken from the database, never from the client
+            item.setUnitPrice(p.getPrice());
             item.setQuantity(qty);
             order.addItem(item);
         }
+        cartItems.deleteAll(cart);
 
         List<OrderResponse> result = new ArrayList<>();
         for (CustomerOrder o : byFarmer.values()) {
@@ -82,18 +93,17 @@ public class OrderService {
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> buyerOrders(String email) {
-        return orders.findByBuyerIdOrderByCreatedAtDesc(user(email).getId())
-                .stream().map(OrderResponse::from).toList();
+    public PageResponse<OrderResponse> buyerOrders(String email, int page, int size) {
+        return PageResponse.from(orders.findByBuyerId(user(email).getId(), Paging.newestFirst(page, size)),
+                OrderResponse::from);
     }
 
     @Transactional(readOnly = true)
-    public List<OrderResponse> farmerOrders(String email) {
-        return orders.findByFarmerIdOrderByCreatedAtDesc(user(email).getId())
-                .stream().map(OrderResponse::from).toList();
+    public PageResponse<OrderResponse> farmerOrders(String email, int page, int size) {
+        return PageResponse.from(orders.findByFarmerId(user(email).getId(), Paging.newestFirst(page, size)),
+                OrderResponse::from);
     }
 
-    /** Buyers may cancel only while the farmer has not yet confirmed. */
     @Transactional
     public OrderResponse buyerCancel(String email, Long orderId) {
         CustomerOrder o = orders.findByIdAndBuyerId(orderId, user(email).getId())
@@ -105,7 +115,6 @@ public class OrderService {
         return OrderResponse.from(cancelAndRestock(o));
     }
 
-    /** Farmer moves an order forward: PLACED -> CONFIRMED -> READY -> COMPLETED, or cancels before READY. */
     @Transactional
     public OrderResponse farmerSetStatus(String email, Long orderId, OrderStatus next) {
         CustomerOrder o = orders.findByIdAndFarmerId(orderId, user(email).getId())
@@ -130,6 +139,9 @@ public class OrderService {
     }
 
     private CustomerOrder cancelAndRestock(CustomerOrder o) {
+        if (o.getPaymentStatus() == PaymentStatus.PAID) {
+            throw new BusinessRuleException("This order is already paid. Contact the other party to arrange a refund.");
+        }
         for (OrderItem i : o.getItems()) {
             products.restock(i.getProductId(), i.getQuantity());
         }
@@ -163,7 +175,7 @@ public class OrderService {
                 .map(n -> new SalesSummary.TopProduct(n, units.get(n), qty.get(n)[0], rev.get(n)))
                 .sorted(Comparator.comparing(SalesSummary.TopProduct::revenue).reversed())
                 .limit(5).toList();
-        long listings = products.findByFarmerIdAndActiveTrueOrderByCreatedAtDesc(farmer.getId()).size();
+        long listings = products.countByFarmerIdAndActiveTrue(farmer.getId());
         return new SalesSummary(revenue, completed, open, listings, top);
     }
 }

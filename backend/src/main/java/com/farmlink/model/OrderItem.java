@@ -1,12 +1,13 @@
 package com.farmlink.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Check;
 
 import java.math.BigDecimal;
 
-/** Line of an order. Name, unit and price are copied so later edits to the product do not change history. */
 @Entity
 @Table(name = "order_items")
+@Check(constraints = "quantity > 0 and unit_price > 0")
 public class OrderItem {
 
     @Id

@@ -14,6 +14,7 @@ import Sales from './pages/Sales'
 import Browse from './pages/Browse'
 import Cart from './pages/Cart'
 import MyOrders from './pages/MyOrders'
+import NotFound from './pages/NotFound'
 
 function Home() {
   const { user, loading } = useAuth()
@@ -30,7 +31,6 @@ export default function App() {
       <Route path="/forgot-password" element={<ForgotPassword />} />
       <Route path="/reset-password" element={<ResetPassword />} />
 
-      {/* Authenticated area: every child route is role-restricted. */}
       <Route
         element={
           <ProtectedRoute>
@@ -112,7 +112,7 @@ export default function App() {
         />
       </Route>
 
-      <Route path="*" element={<Home />} />
+      <Route path="*" element={<NotFound />} />
     </Routes>
   )
 }

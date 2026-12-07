@@ -1,66 +1,75 @@
-import { createContext, useContext, useEffect, useState } from 'react'
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react'
+import { api } from './api'
 import { useAuth } from './AuthContext'
 
-// The cart lives in the browser (localStorage, one cart per buyer). Only product ids and quantities are
-// sent at checkout; the server re-reads prices and stock from the database.
 const CartContext = createContext(null)
-const keyFor = (user) => (user ? `farmlink-cart-${user.id}` : null)
-
-function load(key) {
-  try {
-    return key ? JSON.parse(localStorage.getItem(key)) || [] : []
-  } catch {
-    return []
-  }
-}
+const EMPTY = { items: [], total: 0 }
 
 export function CartProvider({ children }) {
   const { user } = useAuth()
-  const key = user?.role === 'BUYER' ? keyFor(user) : null
-  const [items, setItems] = useState([])
+  const buyerId = user?.role === 'BUYER' ? user.id : null
+  const [cart, setCart] = useState(EMPTY)
+  const [loading, setLoading] = useState(false)
+  const [pending, setPending] = useState(0)
+  const [error, setError] = useState('')
+  const queue = useRef(Promise.resolve())
 
-  useEffect(() => setItems(load(key)), [key])
-  useEffect(() => {
-    if (!key) return
+  const refresh = useCallback(async () => {
+    setLoading(true)
     try {
-      localStorage.setItem(key, JSON.stringify(items))
-    } catch {
-      /* storage unavailable: cart still works for this page view */
+      setCart(await api('/api/buyer/cart'))
+      setError('')
+    } catch (e) {
+      setError(e.message)
+    } finally {
+      setLoading(false)
     }
-  }, [items, key])
+  }, [])
 
-  // item = { productId, name, unit, price, farmName, max, quantity }
-  function add(product, qty = 1) {
-    setItems((cur) => {
-      const hit = cur.find((i) => i.productId === product.id)
-      const max = product.quantity
-      if (hit) {
-        return cur.map((i) =>
-          i.productId === product.id ? { ...i, max, price: product.price, quantity: Math.min(max, i.quantity + qty) } : i
-        )
+  useEffect(() => {
+    setCart(EMPTY)
+    setError('')
+    if (buyerId) refresh()
+  }, [buyerId, refresh])
+
+  function change(request) {
+    setPending((n) => n + 1)
+    const run = queue.current.then(async () => {
+      try {
+        setCart(await request())
+        setError('')
+        return true
+      } catch (e) {
+        setError(e.message)
+        return false
+      } finally {
+        setPending((n) => n - 1)
       }
-      return [
-        ...cur,
-        {
-          productId: product.id,
-          name: product.name,
-          unit: product.unit,
-          price: product.price,
-          farmName: product.farmName,
-          max,
-          quantity: Math.min(max, qty),
-        },
-      ]
     })
+    queue.current = run
+    return run
   }
-  const setQty = (id, quantity) =>
-    setItems((cur) => cur.map((i) => (i.productId === id ? { ...i, quantity: Math.max(1, Math.min(i.max, quantity)) } : i)))
-  const remove = (id) => setItems((cur) => cur.filter((i) => i.productId !== id))
-  const clear = () => setItems([])
-  const count = items.reduce((n, i) => n + i.quantity, 0)
-  const total = items.reduce((n, i) => n + i.quantity * i.price, 0)
 
-  return <CartContext.Provider value={{ items, add, setQty, remove, clear, count, total }}>{children}</CartContext.Provider>
+  const setQty = (productId, quantity) =>
+    change(() => api(`/api/buyer/cart/${productId}`, { method: 'PUT', body: { quantity } }))
+
+  const add = (product) => {
+    const current = cart.items.find((i) => i.productId === product.id)
+    return setQty(product.id, (current?.quantity || 0) + 1)
+  }
+
+  const remove = (productId) => change(() => api(`/api/buyer/cart/${productId}`, { method: 'DELETE' }))
+
+  const clear = () => setCart(EMPTY)
+  const count = cart.items.reduce((n, i) => n + i.quantity, 0)
+
+  return (
+    <CartContext.Provider
+      value={{ items: cart.items, total: cart.total, count, loading, busy: pending > 0, error, add, setQty, remove, clear, refresh }}
+    >
+      {children}
+    </CartContext.Provider>
+  )
 }
 
 export const useCart = () => useContext(CartContext)

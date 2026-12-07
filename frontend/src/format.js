@@ -16,3 +16,9 @@ export const STATUS_LABEL = {
   COMPLETED: 'Completed',
   CANCELLED: 'Cancelled',
 }
+
+export const PAYMENT_LABEL = {
+  UNPAID: 'Unpaid',
+  PENDING: 'Payment pending',
+  PAID: 'Paid',
+}

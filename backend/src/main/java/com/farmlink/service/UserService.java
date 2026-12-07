@@ -85,9 +85,13 @@ public class UserService {
         try {
             return UserResponse.from(userRepository.saveAndFlush(user));
         } catch (DataIntegrityViolationException ex) {
-            // Two simultaneous sign-ups with the same email: the unique constraint wins.
             throw new DuplicateEmailException();
         }
+    }
+
+    @Transactional(readOnly = true)
+    public int credentialsVersion(String email) {
+        return findAuthenticatedUser(email).getCredentialsVersion();
     }
 
     @Transactional(readOnly = true)
@@ -97,10 +101,6 @@ public class UserService {
                 .orElseThrow(() -> new UsernameNotFoundException("User not found"));
     }
 
-    /**
-     * Updates the profile of the given (already authenticated) user. The target account is always
-     * the one identified by the session, never by a client-supplied id.
-     */
     @Transactional
     public UserResponse updateProfile(String email, UpdateProfileRequest req) {
         User user = findAuthenticatedUser(email);
@@ -132,9 +132,8 @@ public class UserService {
         return UserResponse.from(userRepository.save(user));
     }
 
-    /** Changes the password of the authenticated user after verifying the current one. */
     @Transactional
-    public void changePassword(String email, ChangePasswordRequest req) {
+    public int changePassword(String email, ChangePasswordRequest req) {
         User user = findAuthenticatedUser(email);
 
         Map<String, String> errors = new LinkedHashMap<>();
@@ -150,10 +149,11 @@ public class UserService {
             throw new FieldValidationException(errors);
         }
 
-        // The old hash is overwritten, so the previous password can no longer authenticate.
         user.setPasswordHash(passwordEncoder.encode(req.newPassword()));
         user.setPasswordChangedAt(Instant.now());
+        user.bumpCredentialsVersion();
         userRepository.save(user);
+        return user.getCredentialsVersion();
     }
 
     private User findAuthenticatedUser(String email) {

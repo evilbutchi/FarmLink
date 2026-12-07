@@ -6,7 +6,6 @@ import com.farmlink.model.User;
 
 import java.time.Instant;
 
-/** Safe view of a user. Never includes the password hash. */
 public record UserResponse(
         Long id,
         String fullName,

@@ -2,10 +2,6 @@ import { Navigate, useLocation } from 'react-router-dom'
 import { useAuth } from '../AuthContext'
 import Forbidden from '../pages/Forbidden'
 
-/**
- * Guards a route. Unauthenticated visitors go to /login; authenticated users whose
- * role is not allowed see a 403 page. (The backend enforces the same rules.)
- */
 export default function ProtectedRoute({ roles, children }) {
   const { user, loading } = useAuth()
   const location = useLocation()

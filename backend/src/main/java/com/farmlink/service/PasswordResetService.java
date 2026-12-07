@@ -49,10 +49,6 @@ public class PasswordResetService {
         this.cooldown = Duration.ofSeconds(cooldownSeconds);
     }
 
-    /**
-     * Starts a reset. Always completes silently, whether or not the email belongs to an account,
-     * so the response cannot be used to discover which emails are registered.
-     */
     @Transactional
     public void requestReset(String rawEmail) {
         Instant now = Instant.now();
@@ -64,13 +60,11 @@ public class PasswordResetService {
         }
         User user = found.get();
 
-        // Basic abuse protection: at most one new link per cooldown window per account.
         Optional<PasswordResetToken> last = tokenRepository.findTopByUserOrderByCreatedAtDesc(user);
         if (last.isPresent() && last.get().getCreatedAt().plus(cooldown).isAfter(now)) {
             return;
         }
 
-        // Only the newest link works.
         tokenRepository.invalidateAllFor(user, now);
 
         String rawToken = generateToken();
@@ -80,7 +74,9 @@ public class PasswordResetService {
         token.setExpiresAt(now.plus(ttl));
         tokenRepository.save(token);
 
-        mailer.sendResetLink(user, rawToken, ttl);
+        if (!mailer.sendResetLink(user, rawToken, ttl)) {
+            tokenRepository.delete(token);
+        }
     }
 
     @Transactional(readOnly = true)
@@ -107,7 +103,6 @@ public class PasswordResetService {
                 .orElseThrow(InvalidResetTokenException::new);
         Long userId = token.getUser().getId();
 
-        // Single use and expiry are enforced atomically by this UPDATE.
         if (tokenRepository.consume(tokenHash, now) != 1) {
             throw new InvalidResetTokenException();
         }
@@ -115,9 +110,9 @@ public class PasswordResetService {
         User user = userRepository.findById(userId).orElseThrow(InvalidResetTokenException::new);
         user.setPasswordHash(passwordEncoder.encode(request.newPassword()));
         user.setPasswordChangedAt(now);
+        user.bumpCredentialsVersion();
         userRepository.save(user);
 
-        // Any other outstanding links for this account are now useless.
         tokenRepository.invalidateAllFor(user, now);
     }
 

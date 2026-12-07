@@ -8,14 +8,13 @@ export default function ResetPassword() {
   const token = params.get('token') || ''
   const navigate = useNavigate()
 
-  const [status, setStatus] = useState('checking') // checking | valid | invalid
+  const [status, setStatus] = useState('checking')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [submitting, setSubmitting] = useState(false)
 
-  // Check the link as soon as the page opens so an expired or used link is reported immediately.
   useEffect(() => {
     if (!token) {
       setStatus('invalid')

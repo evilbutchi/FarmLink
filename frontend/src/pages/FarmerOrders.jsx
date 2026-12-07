@@ -1,6 +1,8 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import OrderCard from '../components/OrderCard'
+import Pager from '../components/Pager'
+import { STATUS_LABEL } from '../format'
 
 const NEXT = {
   PLACED: { to: 'CONFIRMED', label: 'Confirm order' },
@@ -9,23 +11,31 @@ const NEXT = {
 }
 
 export default function FarmerOrders() {
-  const [orders, setOrders] = useState(null)
+  const [data, setData] = useState(null)
+  const [page, setPage] = useState(0)
+  const orders = data?.items
   const [error, setError] = useState('')
+  const [success, setSuccess] = useState('')
+  const [busy, setBusy] = useState(null)
 
-  const load = () => api('/api/farmer/orders').then(setOrders).catch((e) => setError(e.message))
+  const load = () => api(`/api/farmer/orders?page=${page}`).then(setData).catch((e) => setError(e.message))
   useEffect(() => {
     load()
-  }, [])
+  }, [page])
 
   async function setStatus(o, status) {
     if (status === 'CANCELLED' && !window.confirm(`Cancel order #${o.id}? The stock will be returned.`)) return
     setError('')
+    setSuccess('')
+    setBusy(o.id)
     try {
       await api(`/api/farmer/orders/${o.id}/status`, { method: 'POST', body: { status } })
+      setSuccess(`Order #${o.id} is now ${STATUS_LABEL[status].toLowerCase()}.`)
     } catch (e) {
       setError(e.message)
     }
-    load()
+    await load()
+    setBusy(null)
   }
 
   return (
@@ -33,6 +43,7 @@ export default function FarmerOrders() {
       <h1>Orders</h1>
       <p className="muted">Move each order through Placed → Confirmed → Ready → Completed.</p>
       {error && <div className="alert alert-error">{error}</div>}
+      {success && <div className="alert alert-success">{success}</div>}
       {!orders ? (
         <p className="muted">Loading…</p>
       ) : orders.length === 0 ? (
@@ -50,12 +61,12 @@ export default function FarmerOrders() {
                 (next || canCancel) && (
                   <>
                     {next && (
-                      <button className="btn btn-primary" style={{ width: 'auto', margin: 0 }} onClick={() => setStatus(o, next.to)}>
+                      <button className="btn btn-primary" style={{ width: 'auto', margin: 0 }} disabled={busy === o.id} onClick={() => setStatus(o, next.to)}>
                         {next.label}
                       </button>
                     )}{' '}
                     {canCancel && (
-                      <button className="btn btn-ghost" onClick={() => setStatus(o, 'CANCELLED')}>
+                      <button className="btn btn-ghost" disabled={busy === o.id} onClick={() => setStatus(o, 'CANCELLED')}>
                         Cancel order
                       </button>
                     )}
@@ -66,6 +77,7 @@ export default function FarmerOrders() {
           )
         })
       )}
+      <Pager data={data} onPage={setPage} />
     </>
   )
 }

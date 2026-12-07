@@ -1,7 +1,9 @@
 package com.farmlink.service;
 
+import com.farmlink.dto.PageResponse;
 import com.farmlink.dto.ProductRequest;
 import com.farmlink.dto.ProductResponse;
+import com.farmlink.exception.FieldValidationException;
 import com.farmlink.exception.NotFoundException;
 import com.farmlink.model.Product;
 import com.farmlink.model.ProductCategory;
@@ -9,14 +11,15 @@ import com.farmlink.model.User;
 import com.farmlink.repository.ProductRepository;
 import com.farmlink.repository.UserRepository;
 import jakarta.persistence.criteria.Predicate;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 public class ProductService {
@@ -34,9 +37,10 @@ public class ProductService {
     }
 
     @Transactional(readOnly = true)
-    public List<ProductResponse> listMine(String email) {
-        return products.findByFarmerIdAndActiveTrueOrderByCreatedAtDesc(farmer(email).getId())
-                .stream().map(ProductResponse::from).toList();
+    public PageResponse<ProductResponse> listMine(String email, int page, int size) {
+        return PageResponse.from(
+                products.findByFarmerIdAndActiveTrue(farmer(email).getId(), Paging.newestFirst(page, size)),
+                ProductResponse::from);
     }
 
     @Transactional
@@ -47,7 +51,6 @@ public class ProductService {
         return ProductResponse.from(products.save(p));
     }
 
-    /** The farmer id comes from the session and is part of the lookup, so a farmer can only touch own listings. */
     @Transactional
     public ProductResponse update(String email, Long id, ProductRequest req) {
         Product p = owned(email, id);
@@ -76,10 +79,20 @@ public class ProductService {
         p.setQuantity(r.quantity());
     }
 
-    /** Marketplace search. Every filter is optional; only active, in-stock products are returned. */
     @Transactional(readOnly = true)
-    public List<ProductResponse> search(String q, ProductCategory category,
-                                        BigDecimal minPrice, BigDecimal maxPrice, String location) {
+    public PageResponse<ProductResponse> search(String q, ProductCategory category,
+                                                BigDecimal minPrice, BigDecimal maxPrice, String location,
+                                                int page, int size) {
+        Map<String, String> errors = new LinkedHashMap<>();
+        if (minPrice != null && minPrice.signum() < 0) errors.put("minPrice", "Minimum price cannot be negative");
+        if (maxPrice != null && maxPrice.signum() < 0) errors.put("maxPrice", "Maximum price cannot be negative");
+        if (minPrice != null && maxPrice != null && minPrice.compareTo(maxPrice) > 0) {
+            errors.put("maxPrice", "Maximum price must not be lower than the minimum");
+        }
+        if (q != null && q.length() > 100) errors.put("q", "Search text is too long");
+        if (location != null && location.length() > 200) errors.put("location", "Location is too long");
+        if (!errors.isEmpty()) throw new FieldValidationException(errors);
+
         Specification<Product> spec = (root, query, cb) -> {
             List<Predicate> ps = new ArrayList<>();
             ps.add(cb.isTrue(root.get("active")));
@@ -99,8 +112,7 @@ public class ProductService {
             }
             return cb.and(ps.toArray(new Predicate[0]));
         };
-        return products.findAll(spec, Sort.by(Sort.Direction.DESC, "createdAt"))
-                .stream().map(ProductResponse::from).toList();
+        return PageResponse.from(products.findAll(spec, Paging.newestFirst(page, size)), ProductResponse::from);
     }
 
     private static String escape(String s) {

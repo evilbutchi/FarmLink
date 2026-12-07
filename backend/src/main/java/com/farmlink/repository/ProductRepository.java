@@ -1,6 +1,8 @@
 package com.farmlink.repository;
 
 import com.farmlink.model.Product;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
@@ -12,16 +14,17 @@ import java.util.Optional;
 
 public interface ProductRepository extends JpaRepository<Product, Long>, JpaSpecificationExecutor<Product> {
 
-    List<Product> findByFarmerIdAndActiveTrueOrderByCreatedAtDesc(Long farmerId);
+    Page<Product> findByFarmerIdAndActiveTrue(Long farmerId, Pageable pageable);
+
+    long countByFarmerIdAndActiveTrue(Long farmerId);
 
     Optional<Product> findByIdAndFarmerIdAndActiveTrue(Long id, Long farmerId);
 
-    /** Atomic stock deduction: succeeds only if enough stock is left, so two buyers cannot oversell. */
     @Modifying(flushAutomatically = true)
-    @Query("update Product p set p.quantity = p.quantity - :qty where p.id = :id and p.active = true and p.quantity >= :qty")
+    @Query("update Product p set p.quantity = p.quantity - :qty, p.version = p.version + 1 where p.id = :id and p.active = true and p.quantity >= :qty")
     int deductStock(@Param("id") Long id, @Param("qty") int qty);
 
     @Modifying(flushAutomatically = true)
-    @Query("update Product p set p.quantity = p.quantity + :qty where p.id = :id")
+    @Query("update Product p set p.quantity = p.quantity + :qty, p.version = p.version + 1 where p.id = :id")
     int restock(@Param("id") Long id, @Param("qty") int qty);
 }

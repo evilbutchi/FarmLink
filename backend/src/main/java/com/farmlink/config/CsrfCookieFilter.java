@@ -9,10 +9,6 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 import java.io.IOException;
 
-/**
- * Forces the (lazily loaded) CSRF token to be resolved on every request so the
- * XSRF-TOKEN cookie is always sent to the single-page app.
- */
 public class CsrfCookieFilter extends OncePerRequestFilter {
 
     @Override

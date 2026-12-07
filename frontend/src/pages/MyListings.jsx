@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
+import Pager from '../components/Pager'
 import { CATEGORIES, money } from '../format'
 
 const EMPTY = { name: '', category: 'VEGETABLES', description: '', price: '', unit: 'kg', quantity: '' }
@@ -16,18 +17,24 @@ function validate(f) {
 }
 
 export default function MyListings() {
-  const [products, setProducts] = useState(null)
+  const [data, setData] = useState(null)
+  const [page, setPage] = useState(0)
+  const products = data?.items
   const [form, setForm] = useState(EMPTY)
   const [editId, setEditId] = useState(null)
   const [errors, setErrors] = useState({})
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const [saving, setSaving] = useState(false)
+  const [removing, setRemoving] = useState(null)
 
-  const load = () => api('/api/farmer/products').then(setProducts).catch((e) => setError(e.message))
+  const load = () =>
+    api(`/api/farmer/products?page=${page}`)
+      .then((d) => (d.items.length === 0 && d.page > 0 ? setPage(d.page - 1) : setData(d)))
+      .catch((e) => setError(e.message))
   useEffect(() => {
     load()
-  }, [])
+  }, [page])
 
   const set = (name) => (e) => {
     setSuccess('')
@@ -82,6 +89,7 @@ export default function MyListings() {
   async function remove(p) {
     if (!window.confirm(`Remove "${p.name}" from the marketplace?`)) return
     setError('')
+    setRemoving(p.id)
     try {
       await api(`/api/farmer/products/${p.id}`, { method: 'DELETE' })
       if (editId === p.id) reset()
@@ -89,6 +97,8 @@ export default function MyListings() {
       await load()
     } catch (err) {
       setError(err.message)
+    } finally {
+      setRemoving(null)
     }
   }
 
@@ -172,7 +182,7 @@ export default function MyListings() {
                       <button className="btn btn-ghost" onClick={() => startEdit(p)}>
                         Edit
                       </button>{' '}
-                      <button className="btn btn-ghost" onClick={() => remove(p)}>
+                      <button className="btn btn-ghost" disabled={removing === p.id} onClick={() => remove(p)}>
                         Remove
                       </button>
                     </td>
@@ -182,6 +192,7 @@ export default function MyListings() {
             </table>
           </div>
         )}
+        <Pager data={data} onPage={setPage} />
       </section>
     </>
   )

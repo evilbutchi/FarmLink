@@ -1,28 +1,31 @@
 import { useEffect, useState } from 'react'
 import { api } from '../api'
 import { useCart } from '../CartContext'
+import Pager from '../components/Pager'
 import { CATEGORIES, money } from '../format'
 
 const EMPTY = { q: '', category: '', minPrice: '', maxPrice: '', location: '' }
 
 export default function Browse() {
   const [filters, setFilters] = useState(EMPTY)
-  const [products, setProducts] = useState(null)
+  const [data, setData] = useState(null)
+  const [applied, setApplied] = useState(EMPTY)
+  const products = data?.items
   const [error, setError] = useState('')
   const [added, setAdded] = useState(null)
   const cart = useCart()
 
-  function search(f = filters) {
-    const params = new URLSearchParams()
+  function search(f = filters, page = 0) {
+    setApplied(f)
+    const params = new URLSearchParams({ page })
     Object.entries(f).forEach(([k, v]) => v !== '' && params.set(k, v))
     setError('')
     api('/api/buyer/products?' + params.toString())
-      .then(setProducts)
+      .then(setData)
       .catch((e) => setError(e.message))
   }
   useEffect(() => {
     search(EMPTY)
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
   const set = (name) => (e) => setFilters((f) => ({ ...f, [name]: e.target.value }))
@@ -35,8 +38,8 @@ export default function Browse() {
     setFilters(EMPTY)
     search(EMPTY)
   }
-  function addToCart(p) {
-    cart.add(p, 1)
+  async function addToCart(p) {
+    if (!(await cart.add(p))) return
     setAdded(p.id)
     setTimeout(() => setAdded((id) => (id === p.id ? null : id)), 1200)
   }
@@ -84,7 +87,7 @@ export default function Browse() {
         </button>
       </form>
 
-      {error && <div className="alert alert-error">{error}</div>}
+      {(error || cart.error) && <div className="alert alert-error">{error || cart.error}</div>}
       {!products ? (
         <p className="muted">Loading…</p>
       ) : products.length === 0 ? (
@@ -104,13 +107,14 @@ export default function Browse() {
                 <br />
                 {p.quantity} {p.unit} available
               </p>
-              <button className="btn btn-primary" onClick={() => addToCart(p)}>
+              <button className="btn btn-primary" disabled={cart.busy} onClick={() => addToCart(p)}>
                 {added === p.id ? 'Added ✓' : 'Add to cart'}
               </button>
             </article>
           ))}
         </div>
       )}
+      <Pager data={data} onPage={(p) => search(applied, p)} />
     </>
   )
 }

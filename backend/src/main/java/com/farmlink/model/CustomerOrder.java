@@ -1,18 +1,25 @@
 package com.farmlink.model;
 
 import jakarta.persistence.*;
+import org.hibernate.annotations.Check;
+import org.hibernate.annotations.ColumnDefault;
 
 import java.math.BigDecimal;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 
-/** One order covers the items a buyer bought from a single farmer. */
 @Entity
 @Table(name = "orders", indexes = {
         @Index(name = "idx_orders_buyer", columnList = "buyer_id"),
         @Index(name = "idx_orders_farmer", columnList = "farmer_id")})
+@Check(constraints = "total >= 0")
 public class CustomerOrder {
+
+    @Version
+    @ColumnDefault("0")
+    @Column(nullable = false)
+    private long version;
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -29,6 +36,14 @@ public class CustomerOrder {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 20)
     private OrderStatus status = OrderStatus.PLACED;
+
+    @Enumerated(EnumType.STRING)
+    @ColumnDefault("'UNPAID'")
+    @Column(name = "payment_status", nullable = false, length = 20)
+    private PaymentStatus paymentStatus = PaymentStatus.UNPAID;
+
+    @Column(name = "payment_session_id", unique = true, length = 100)
+    private String paymentSessionId;
 
     @Column(name = "delivery_address", nullable = false, length = 250)
     private String deliveryAddress;
@@ -67,6 +82,10 @@ public class CustomerOrder {
     public void setFarmer(User farmer) { this.farmer = farmer; }
     public OrderStatus getStatus() { return status; }
     public void setStatus(OrderStatus status) { this.status = status; }
+    public PaymentStatus getPaymentStatus() { return paymentStatus; }
+    public void setPaymentStatus(PaymentStatus paymentStatus) { this.paymentStatus = paymentStatus; }
+    public String getPaymentSessionId() { return paymentSessionId; }
+    public void setPaymentSessionId(String paymentSessionId) { this.paymentSessionId = paymentSessionId; }
     public String getDeliveryAddress() { return deliveryAddress; }
     public void setDeliveryAddress(String deliveryAddress) { this.deliveryAddress = deliveryAddress; }
     public String getNote() { return note; }

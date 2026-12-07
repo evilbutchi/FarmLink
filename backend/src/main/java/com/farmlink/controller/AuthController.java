@@ -1,8 +1,10 @@
 package com.farmlink.controller;
 
+import com.farmlink.config.CredentialsVersionFilter;
 import com.farmlink.dto.LoginRequest;
 import com.farmlink.dto.RegisterRequest;
 import com.farmlink.dto.UserResponse;
+import com.farmlink.service.LoginAttemptService;
 import com.farmlink.service.UserService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -10,6 +12,7 @@ import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.BadCredentialsException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContext;
@@ -34,12 +37,15 @@ public class AuthController {
     private final SecurityContextHolderStrategy contextHolderStrategy =
             SecurityContextHolder.getContextHolderStrategy();
 
-    public AuthController(AuthenticationManager authenticationManager, UserService userService) {
+    private final LoginAttemptService loginAttempts;
+
+    public AuthController(AuthenticationManager authenticationManager, UserService userService,
+                          LoginAttemptService loginAttempts) {
+        this.loginAttempts = loginAttempts;
         this.authenticationManager = authenticationManager;
         this.userService = userService;
     }
 
-    /** Lets the SPA obtain the XSRF-TOKEN cookie before its first POST. */
     @GetMapping("/csrf")
     public ResponseEntity<Void> csrf() {
         return ResponseEntity.noContent().build();
@@ -54,12 +60,19 @@ public class AuthController {
     public UserResponse login(@Valid @RequestBody LoginRequest request,
                               HttpServletRequest httpRequest,
                               HttpServletResponse httpResponse) {
-        // Throws BadCredentialsException / DisabledException (handled by GlobalExceptionHandler).
-        Authentication authentication = authenticationManager.authenticate(
-                UsernamePasswordAuthenticationToken.unauthenticated(
-                        UserService.normalizeEmail(request.email()), request.password()));
+        String email = UserService.normalizeEmail(request.email());
+        String attemptKey = email + "|" + httpRequest.getRemoteAddr();
+        loginAttempts.checkAllowed(attemptKey);
+        Authentication authentication;
+        try {
+            authentication = authenticationManager.authenticate(
+                    UsernamePasswordAuthenticationToken.unauthenticated(email, request.password()));
+        } catch (BadCredentialsException ex) {
+            loginAttempts.recordFailure(attemptKey);
+            throw ex;
+        }
+        loginAttempts.reset(attemptKey);
 
-        // Prevent session fixation: rotate the session id if a session already exists.
         if (httpRequest.getSession(false) != null) {
             httpRequest.changeSessionId();
         }
@@ -69,10 +82,12 @@ public class AuthController {
         contextHolderStrategy.setContext(context);
         securityContextRepository.saveContext(context, httpRequest, httpResponse);
 
+        httpRequest.getSession().setAttribute(CredentialsVersionFilter.SESSION_KEY,
+                userService.credentialsVersion(authentication.getName()));
+
         return userService.getByEmail(authentication.getName());
     }
 
-    /** Returns the currently authenticated user, or 401 if there is no valid session. */
     @GetMapping("/me")
     public UserResponse me(Authentication authentication) {
         return userService.getByEmail(authentication.getName());

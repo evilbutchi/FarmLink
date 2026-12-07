@@ -3,7 +3,7 @@ import { Link, Navigate, useLocation, useNavigate } from 'react-router-dom'
 import { ROLE_HOME, useAuth } from '../AuthContext'
 
 export default function Login() {
-  const { user, login } = useAuth()
+  const { user, login, expired } = useAuth()
   const navigate = useNavigate()
   const location = useLocation()
   const [email, setEmail] = useState('')
@@ -26,7 +26,6 @@ export default function Login() {
     setSubmitting(true)
     try {
       const u = await login(email.trim(), password)
-      // Redirect to the dashboard that matches the user's role.
       navigate(ROLE_HOME[u.role], { replace: true })
     } catch (err) {
       setError(err.message || 'Login failed')
@@ -41,6 +40,7 @@ export default function Login() {
         <h1>Welcome back</h1>
         <p className="muted">Log in to your FarmLink account.</p>
 
+        {expired && <div className="alert alert-error">Your session expired. Please log in again.</div>}
         {location.state?.registered && (
           <div className="alert alert-success">Account created. You can log in now.</div>
         )}
